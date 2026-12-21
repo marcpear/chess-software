@@ -1,5 +1,6 @@
 package software.ulpgc.chess.architecture.model;
 
+import software.ulpgc.chess.architecture.model.board.Color;
 import software.ulpgc.chess.architecture.model.board.Square;
 
 public record Position(Board board, State state) {
@@ -8,11 +9,17 @@ public record Position(Board board, State state) {
     }
 
     public boolean canCastleKingSide() {
-        return false;
+        CastlingRight right = state.side() == Color.White
+                ? CastlingRight.WHITE_KING_SIDE
+                : CastlingRight.BLACK_KING_SIDE;
+        return state.castlingRights().contains(right);
     }
 
     public boolean canCastleQueenside() {
-
+        CastlingRight right = state.side() == Color.White
+                ? CastlingRight.WHITE_QUEEN_SIDE
+                : CastlingRight.BLACK_QUEEN_SIDE;
+        return state.castlingRights().contains(right);
     }
 
     public boolean isInCheck() {

@@ -5,6 +5,7 @@ import io.javalin.config.JavalinConfig;
 import io.javalin.http.Context;
 import software.ulpgc.chess.architecture.Operation;
 import software.ulpgc.chess.architecture.operations.*;
+import software.ulpgc.chess.architecture.ports.GameStore;
 import software.ulpgc.chess.infrastructure.adapters.JavalinContextInput;
 import software.ulpgc.chess.infrastructure.adapters.persistence.FileGameStore;
 
@@ -17,9 +18,10 @@ public class Main {
     }
 
     private static void init(JavalinConfig config) {
+        GameStore store = new FileGameStore(new File("games"));
         config.routes.get("/", c->execute(c, new RetrieveGameOperation(new FileGameStore(new File("games")))));
         config.routes.put("/", c->execute(c, new UpdateGameOperation()));
-        config.routes.post("/", c->execute(c, new CreateGameOperation()));
+        config.routes.post("/", c->execute(c, new CreateGameOperation(store)));
     }
 
     private static void execute(Context context, Operation operation) {

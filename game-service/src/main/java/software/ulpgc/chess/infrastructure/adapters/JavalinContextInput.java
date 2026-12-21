@@ -10,5 +10,8 @@ public class JavalinContextInput implements Operation.Input {
         this.context = context;
     }
 
-
+    @Override
+    public String get(String key) {
+        return context.queryParam(key);
+    }
 }
