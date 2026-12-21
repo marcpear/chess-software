@@ -36,14 +36,12 @@ public class PawnMovementRule implements Rule {
 
     private boolean isCapture(Move move) {
         return move.isDiagonal() &&
-                move.rankDifference() == 2 &&
+                move.rankDifference() == 1 &&
                 directionOf(move) == directionOf(side()) &&
                 hasEnemyPieceAtDestination(move);
     }
 
-    private int directionOf(Color side) {
-        return side == Color.White ? 1 : -1;
-    }
+    private int directionOf(Color side) { return side == Color.White ? 1 : -1; }
 
     private Color side() {
         return position.state().side();
@@ -53,9 +51,7 @@ public class PawnMovementRule implements Rule {
         return i > 0 ? +1 : -1;
     }
 
-    private int directionOf(Move move) {
-        return pawnAtOrigin(move).isWhite() ? 1 : -1;
-    }
+    private int directionOf(Move move) { return sign(move.to().rankIndex() - move.from().rankIndex()); }
 
     private boolean isAtStartingRank(Move move) {
         int startingRank = pawnAtOrigin(move).isWhite() ? 1 : 6;
