@@ -5,10 +5,11 @@ import java.util.Iterator;
 import java.util.List;
 
 public class Game implements Iterable<Position> {
-    private List<Move> moves;
-    private List<Observer> observers;
+    private final List<Move> moves;
+    private final List<Observer> observers;
 
     public Game() {
+        this.moves = new ArrayList<>();
         this.observers = new ArrayList<>();
     }
 
@@ -29,6 +30,9 @@ public class Game implements Iterable<Position> {
     }
 
     public Position position() {
-        return null;
+        Position position = Position.starting();
+        for (Move move : moves) position = position.next(move);
+        return position;
     }
+
 }

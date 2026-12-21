@@ -8,6 +8,12 @@ public record Position(Board board, State state) {
         return new Position(Board.starting(), State.starting());
     }
 
+    public Position next(Move move) {
+        return new Position(
+                board.next(move.from(), move.to()),
+                new State(state.side().opposite(), state.castlingRights())
+        );
+    }
     public boolean canCastleKingSide() {
         CastlingRight right = state.side() == Color.White
                 ? CastlingRight.WHITE_KING_SIDE
