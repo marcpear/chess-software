@@ -1,8 +1,12 @@
 package software.ulpgc.chess.architecture.model;
 
 import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.architecture.domain.MoveValidator;
+import software.ulpgc.chess.architecture.model.board.Piece;
+import software.ulpgc.chess.architecture.model.board.Square;
 
 import java.time.Instant;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -52,7 +56,63 @@ class RoomTest {
         assertThrows(IllegalArgumentException.class, () -> new Player("  "));
     }
 
+    @Test
+    void the_white_player_makes_the_first_move_and_then_it_is_blacks_turn() {
+        Room room = startedRoom();
+
+        room.move(ana, move("e2", "e4"));
+
+        assertEquals(Optional.of(Piece.WhitePawn), room.game().position().board().pieceAt(Square.at("e4")));
+        assertEquals(bob, room.playerToMove());
+    }
+
+    @Test
+    void black_cannot_move_on_whites_turn() {
+        Room room = startedRoom();
+
+        assertThrows(NotYourTurnException.class, () -> room.move(bob, move("e7", "e5")));
+    }
+
+    @Test
+    void white_cannot_move_black_pieces_on_blacks_turn() {
+        Room room = startedRoom();
+        room.move(ana, move("e2", "e4"));
+
+        assertThrows(NotYourTurnException.class, () -> room.move(ana, move("e7", "e5")));
+    }
+
+    @Test
+    void someone_outside_the_room_cannot_move() {
+        Room room = startedRoom();
+
+        assertThrows(NotYourTurnException.class, () -> room.move(new Player("carla"), move("e2", "e4")));
+    }
+
+    @Test
+    void nobody_can_move_before_the_opponent_joins() {
+        Room room = newRoomCreatedBy(ana);
+
+        assertThrows(IllegalStateException.class, () -> room.move(ana, move("e2", "e4")));
+    }
+
+    @Test
+    void an_illegal_move_is_rejected_even_on_your_turn() {
+        Room room = startedRoom();
+
+        assertThrows(MoveException.class, () -> room.move(ana, move("e2", "e5")));
+    }
+
     private static Room newRoomCreatedBy(Player creator) {
-        return new Room("K7Q2", creator, new Game(), NOW);
+        return new Room("K7Q2", creator, new Game().add(new MoveValidator()), NOW);
+    }
+
+    private Room startedRoom() {
+        Room room = newRoomCreatedBy(ana);
+        room.join(bob);
+        return room;
+    }
+
+    private static Move move(String from, String to) {
+        return new Move(Square.at(from), Square.at(to));
     }
 }

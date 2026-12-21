@@ -2,6 +2,7 @@ package software.ulpgc.chess.architecture.model;
 
 import java.time.Instant;
 import java.util.Optional;
+import software.ulpgc.chess.architecture.model.board.Color;
 
 public class Room {
     private final String code;
@@ -21,6 +22,16 @@ public class Room {
         if (black != null) throw new RoomFullException(code);
         if (player.equals(white)) throw new IllegalArgumentException("You cannot join your own room");
         this.black = player;
+    }
+
+    public void move(Player player, Move move) {
+        if (status() != RoomStatus.IN_PROGRESS) throw new IllegalStateException("The game has not started yet");
+        if (!player.equals(playerToMove())) throw new NotYourTurnException(player);
+        game.add(move);
+    }
+
+    public Player playerToMove() {
+        return game.position().state().side() == Color.White ? white : black;
     }
 
     public RoomStatus status() {
