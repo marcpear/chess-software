@@ -14,7 +14,8 @@ public class Game implements Iterable<Position> {
     }
 
     public Game add(Move move) throws MoveException {
-        for (Observer observer : observers) observer.check(move);
+        Position current = position();
+        for (Observer observer : observers) observer.check(current, move);
         moves.add(move);
         return this;
     }
