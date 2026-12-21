@@ -37,3 +37,9 @@ build/
 
 ### Mac OS ###
 .DS_Store
+
+### Datos locales de la aplicación ###
+games/
+
+### IntelliJ (configuración personal) ###
+.idea/workspace.xml
