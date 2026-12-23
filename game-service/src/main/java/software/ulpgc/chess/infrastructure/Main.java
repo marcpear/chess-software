@@ -9,14 +9,14 @@ import software.ulpgc.chess.architecture.usecases.MakeMove;
 import software.ulpgc.chess.infrastructure.adapters.RandomRoomCodeGenerator;
 import software.ulpgc.chess.infrastructure.adapters.http.ChessServer;
 import software.ulpgc.chess.infrastructure.adapters.http.RoomController;
-import software.ulpgc.chess.infrastructure.adapters.persistence.InMemoryRoomRepository;
-
+import software.ulpgc.chess.infrastructure.adapters.persistence.JsonFileRoomRepository;
+import java.nio.file.Path;
 import java.time.Clock;
 
 public class Main {
 
     static void main() {
-        RoomRepository rooms = new InMemoryRoomRepository();
+        RoomRepository rooms = new JsonFileRoomRepository(dataFolder());
         RoomController controller = new RoomController(
                 new CreateRoom(rooms, new RandomRoomCodeGenerator(), Clock.systemUTC()),
                 new JoinRoom(rooms),
@@ -27,6 +27,9 @@ public class Main {
         ChessServer.create(controller).start(port());
     }
 
+    private static Path dataFolder() {
+        return Path.of(System.getenv().getOrDefault("DATA_DIR", "games"));
+    }
     private static int port() {
         return Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
     }

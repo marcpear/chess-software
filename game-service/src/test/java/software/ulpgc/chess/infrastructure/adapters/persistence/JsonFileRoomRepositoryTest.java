@@ -1,0 +1,79 @@
+package software.ulpgc.chess.infrastructure.adapters.persistence;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import software.ulpgc.chess.architecture.model.Game;
+import software.ulpgc.chess.architecture.model.Move;
+import software.ulpgc.chess.architecture.model.MoveException;
+import software.ulpgc.chess.architecture.model.Player;
+import software.ulpgc.chess.architecture.model.Room;
+import software.ulpgc.chess.architecture.model.board.Square;
+
+import java.nio.file.Path;
+import java.time.Instant;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class JsonFileRoomRepositoryTest {
+    private static final Instant TEN = Instant.parse("2026-12-21T10:00:00Z");
+    private static final Instant ELEVEN = Instant.parse("2026-12-21T11:00:00Z");
+    private final Player ana = new Player("ana");
+    private final Player bob = new Player("bob");
+
+    @TempDir
+    Path folder;
+
+    @BeforeEach
+    void ana_and_bob_have_a_saved_game() {
+        Room room = new Room("K7Q2", ana, new Game(), TEN);
+        room.join(bob);
+        room.move(ana, move("e2", "e4"));
+        new JsonFileRoomRepository(folder).save(room);
+    }
+
+    @Test
+    void a_saved_game_survives_a_restart() {
+        Room room = afterRestart().findByCode("K7Q2").orElseThrow();
+
+        assertEquals(ana, room.white());
+        assertEquals(bob, room.black().orElseThrow());
+        assertEquals(TEN, room.createdAt());
+        assertEquals(List.of(move("e2", "e4")), room.game().moves());
+        assertEquals(bob, room.playerToMove());
+    }
+
+    @Test
+    void a_recovered_game_still_rejects_illegal_moves() {
+        Room room = afterRestart().findByCode("K7Q2").orElseThrow();
+
+        assertThrows(MoveException.class, () -> room.move(bob, move("e7", "e4")));
+    }
+
+    @Test
+    void only_waiting_rooms_are_listed_and_the_oldest_goes_first() {
+        new JsonFileRoomRepository(folder).save(new Room("NEW1", ana, new Game(), ELEVEN));
+        new JsonFileRoomRepository(folder).save(new Room("OLD1", ana, new Game(), TEN));
+
+        assertEquals(List.of("OLD1", "NEW1"), afterRestart().findWaiting().stream().map(Room::code).toList());
+    }
+
+    @Test
+    void a_code_that_does_not_exist_or_is_not_a_valid_code_is_not_found() {
+        JsonFileRoomRepository rooms = new JsonFileRoomRepository(folder.resolve("rooms"));
+
+        assertTrue(rooms.findByCode("ZZZZ").isEmpty());
+        assertTrue(rooms.findByCode("../K7Q2").isEmpty());
+    }
+
+    private JsonFileRoomRepository afterRestart() {
+        return new JsonFileRoomRepository(folder);
+    }
+
+    private static Move move(String from, String to) {
+        return new Move(Square.at(from), Square.at(to));
+    }
+}
