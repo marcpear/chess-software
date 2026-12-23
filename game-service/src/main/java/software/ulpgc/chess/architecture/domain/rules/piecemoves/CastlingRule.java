@@ -4,6 +4,7 @@ import software.ulpgc.chess.architecture.domain.Rule;
 import software.ulpgc.chess.architecture.model.Move;
 import software.ulpgc.chess.architecture.model.Position;
 import software.ulpgc.chess.architecture.model.board.Square;
+import software.ulpgc.chess.architecture.domain.CheckDetector;
 
 public class CastlingRule implements Rule {
     private final Position position;
@@ -39,12 +40,12 @@ public class CastlingRule implements Rule {
     }
 
     private boolean isKingInCheck() {
-        return position.isInCheck();
+        return CheckDetector.isInCheck(position.board(), position.state().side());
     }
 
     private boolean passesThroughAttackedSquare(Move move) {
         Square crossedSquare = crossedSquareFor(move);
-        return position.isSquareAttacked(crossedSquare);
+        return CheckDetector.isAttacked(position.board(), crossedSquare, position.state().side());
     }
 
     private boolean isKingside(Move move) {

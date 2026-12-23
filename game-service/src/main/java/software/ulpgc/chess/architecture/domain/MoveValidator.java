@@ -8,6 +8,7 @@ import software.ulpgc.chess.architecture.model.Move;
 import software.ulpgc.chess.architecture.model.MoveException;
 import software.ulpgc.chess.architecture.model.Observer;
 import software.ulpgc.chess.architecture.model.Position;
+import software.ulpgc.chess.architecture.domain.rules.KingSafetyRule;
 
 import java.util.List;
 
@@ -28,7 +29,8 @@ public class MoveValidator implements Observer {
                 new DifferentSquareRule(),
                 new MovingPieceExistsRule(position),
                 new OpponentCaptureRule(position),
-                new PieceMovementRule(position)
+                new PieceMovementRule(position),
+                new KingSafetyRule(position)
         );
     }
 }

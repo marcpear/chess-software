@@ -30,14 +30,6 @@ public record Position(Board board, State state) {
         return state.castlingRights().contains(right);
     }
 
-    public boolean isInCheck() {
-        return false;
-    }
-
-    public boolean isSquareAttacked(Square crossedSquare) {
-        return false;
-    }
-
     private Board boardAfter(Move move) {
         Board next = board.next(move.from(), move.to());
         if (isCastling(move)) return withRookCastled(next, move);
