@@ -1,0 +1,102 @@
+package software.ulpgc.chess.infrastructure.adapters.http;
+
+import io.javalin.Javalin;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.architecture.usecases.CreateRoom;
+import software.ulpgc.chess.architecture.usecases.GetRoom;
+import software.ulpgc.chess.architecture.usecases.JoinRoom;
+import software.ulpgc.chess.architecture.usecases.ListWaitingRooms;
+import software.ulpgc.chess.architecture.usecases.MakeMove;
+import software.ulpgc.chess.infrastructure.adapters.persistence.InMemoryRoomRepository;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Clock;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+class ChessServerTest {
+    private final HttpClient client = HttpClient.newHttpClient();
+    private Javalin server;
+
+    @BeforeEach
+    void start() {
+        InMemoryRoomRepository rooms = new InMemoryRoomRepository();
+        server = ChessServer.create(new RoomController(
+                new CreateRoom(rooms, () -> "K7Q2", Clock.systemUTC()),
+                new JoinRoom(rooms),
+                new MakeMove(rooms),
+                new GetRoom(rooms),
+                new ListWaitingRooms(rooms)
+        )).start(0);
+    }
+
+    @AfterEach
+    void stop() {
+        server.stop();
+    }
+
+    @Test
+    void two_players_meet_in_a_room_and_play() throws Exception {
+        assertEquals(201, post("/rooms", "{\"player\":\"ana\"}").statusCode());
+        assertTrue(get("/rooms").body().contains("K7Q2"));
+        assertEquals(200, post("/rooms/K7Q2/join", "{\"player\":\"bob\"}").statusCode());
+        assertEquals(200, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"e2\",\"to\":\"e4\"}").statusCode());
+
+        String room = get("/rooms/K7Q2").body();
+
+        assertTrue(room.contains("\"moves\":[\"e2e4\"]"), room);
+        assertTrue(room.contains("\"turn\":\"bob\""), room);
+    }
+
+    @Test
+    void missing_or_malformed_data_is_a_400() throws Exception {
+        assertEquals(400, post("/rooms", "{}").statusCode());
+        assertEquals(400, post("/rooms", "").statusCode());
+        assertEquals(400, post("/rooms", "{player").statusCode());
+    }
+
+    @Test
+    void an_unknown_room_is_a_404() throws Exception {
+        assertEquals(404, get("/rooms/ZZZZ").statusCode());
+    }
+
+    @Test
+    void moving_without_an_opponent_or_joining_a_full_room_is_a_409() throws Exception {
+        post("/rooms", "{\"player\":\"ana\"}");
+        assertEquals(409, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"e2\",\"to\":\"e4\"}").statusCode());
+
+        post("/rooms/K7Q2/join", "{\"player\":\"bob\"}");
+        assertEquals(409, post("/rooms/K7Q2/join", "{\"player\":\"carla\"}").statusCode());
+    }
+
+    @Test
+    void moving_out_of_turn_is_a_403_and_an_illegal_move_is_a_422() throws Exception {
+        post("/rooms", "{\"player\":\"ana\"}");
+        post("/rooms/K7Q2/join", "{\"player\":\"bob\"}");
+
+        assertEquals(403, post("/rooms/K7Q2/moves", "{\"player\":\"bob\",\"from\":\"e7\",\"to\":\"e5\"}").statusCode());
+        assertEquals(422, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"e2\",\"to\":\"e5\"}").statusCode());
+    }
+
+    private HttpResponse<String> get(String path) throws Exception {
+        return send(request(path).GET());
+    }
+
+    private HttpResponse<String> post(String path, String body) throws Exception {
+        return send(request(path).POST(HttpRequest.BodyPublishers.ofString(body)));
+    }
+
+    private HttpRequest.Builder request(String path) {
+        return HttpRequest.newBuilder(URI.create("http://localhost:" + server.port() + path));
+    }
+
+    private HttpResponse<String> send(HttpRequest.Builder request) throws Exception {
+        return client.send(request.build(), HttpResponse.BodyHandlers.ofString());
+    }
+}

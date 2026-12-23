@@ -1,0 +1,62 @@
+package software.ulpgc.chess.infrastructure.adapters.http;
+
+import com.google.gson.Gson;
+import io.javalin.http.Context;
+import software.ulpgc.chess.architecture.usecases.CreateRoom;
+import software.ulpgc.chess.architecture.usecases.GetRoom;
+import software.ulpgc.chess.architecture.usecases.JoinRoom;
+import software.ulpgc.chess.architecture.usecases.ListWaitingRooms;
+import software.ulpgc.chess.architecture.usecases.MakeMove;
+
+public class RoomController {
+    private static final Gson GSON = new Gson();
+
+    private final CreateRoom createRoom;
+    private final JoinRoom joinRoom;
+    private final MakeMove makeMove;
+    private final GetRoom getRoom;
+    private final ListWaitingRooms listWaitingRooms;
+
+    public RoomController(CreateRoom createRoom, JoinRoom joinRoom, MakeMove makeMove,
+                          GetRoom getRoom, ListWaitingRooms listWaitingRooms) {
+        this.createRoom = createRoom;
+        this.joinRoom = joinRoom;
+        this.makeMove = makeMove;
+        this.getRoom = getRoom;
+        this.listWaitingRooms = listWaitingRooms;
+    }
+
+    synchronized void create(Context context) {
+        PlayerRequest request = body(context, PlayerRequest.class);
+        context.status(201).json(RoomResponse.of(createRoom.execute(request.player())));
+    }
+
+    synchronized void join(Context context) {
+        PlayerRequest request = body(context, PlayerRequest.class);
+        context.json(RoomResponse.of(joinRoom.execute(context.pathParam("code"), request.player())));
+    }
+
+    synchronized void move(Context context) {
+        MoveRequest request = body(context, MoveRequest.class);
+        context.json(RoomResponse.of(makeMove.execute(
+                context.pathParam("code"), request.player(), request.from(), request.to())));
+    }
+
+    synchronized void get(Context context) {
+        context.json(RoomResponse.of(getRoom.execute(context.pathParam("code"))));
+    }
+
+    synchronized void listWaiting(Context context) {
+        context.json(listWaitingRooms.execute().stream().map(RoomResponse::of).toList());
+    }
+
+    private static <T> T body(Context context, Class<T> type) {
+        T body = GSON.fromJson(context.body(), type);
+        if (body == null) throw new IllegalArgumentException("A JSON body is required");
+        return body;
+    }
+
+    record PlayerRequest(String player) {}
+
+    record MoveRequest(String player, String from, String to) {}
+}

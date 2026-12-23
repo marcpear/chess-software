@@ -1,33 +1,33 @@
 package software.ulpgc.chess.infrastructure;
 
-import io.javalin.Javalin;
-import io.javalin.config.JavalinConfig;
-import io.javalin.http.Context;
-import software.ulpgc.chess.architecture.Operation;
-import software.ulpgc.chess.architecture.operations.*;
-import software.ulpgc.chess.architecture.ports.GameStore;
-import software.ulpgc.chess.infrastructure.adapters.JavalinContextInput;
-import software.ulpgc.chess.infrastructure.adapters.persistence.FileGameStore;
+import software.ulpgc.chess.architecture.ports.RoomRepository;
+import software.ulpgc.chess.architecture.usecases.CreateRoom;
+import software.ulpgc.chess.architecture.usecases.GetRoom;
+import software.ulpgc.chess.architecture.usecases.JoinRoom;
+import software.ulpgc.chess.architecture.usecases.ListWaitingRooms;
+import software.ulpgc.chess.architecture.usecases.MakeMove;
+import software.ulpgc.chess.infrastructure.adapters.RandomRoomCodeGenerator;
+import software.ulpgc.chess.infrastructure.adapters.http.ChessServer;
+import software.ulpgc.chess.infrastructure.adapters.http.RoomController;
+import software.ulpgc.chess.infrastructure.adapters.persistence.InMemoryRoomRepository;
 
-import java.io.File;
+import java.time.Clock;
 
 public class Main {
 
     static void main() {
-        Javalin.create(Main::init).start(8080);
+        RoomRepository rooms = new InMemoryRoomRepository();
+        RoomController controller = new RoomController(
+                new CreateRoom(rooms, new RandomRoomCodeGenerator(), Clock.systemUTC()),
+                new JoinRoom(rooms),
+                new MakeMove(rooms),
+                new GetRoom(rooms),
+                new ListWaitingRooms(rooms)
+        );
+        ChessServer.create(controller).start(port());
     }
 
-    private static void init(JavalinConfig config) {
-        GameStore store = new FileGameStore(new File("games"));
-        config.routes.get("/", c->execute(c, new RetrieveGameOperation(new FileGameStore(new File("games")))));
-        config.routes.put("/", c->execute(c, new UpdateGameOperation()));
-        config.routes.post("/", c->execute(c, new CreateGameOperation(store)));
+    private static int port() {
+        return Integer.parseInt(System.getenv().getOrDefault("PORT", "8080"));
     }
-
-    private static void execute(Context context, Operation operation) {
-        Operation.Output output = operation.execute(new JavalinContextInput(context));
-        context.result(output.result());
-        context.status(output.status());
-    }
-
 }
