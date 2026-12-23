@@ -1,7 +1,9 @@
 const ERRORS = {
     400: "Datos incorrectos: revisa tu nombre y el código (no puedes unirte a tu propia sala)",
+    403: "No es tu turno",
     404: "Esa sala no existe",
-    409: "La sala está llena"
+    409: "La sala está llena",
+    422: "Esa jugada no está permitida"
 };
 
 export class HttpChessService {
@@ -23,6 +25,10 @@ export class HttpChessService {
 
     getRoom(code) {
         return this.#send("GET", `/rooms/${encodeURIComponent(code)}`);
+    }
+
+    makeMove(code, player, from, to) {
+        return this.#send("POST", `/rooms/${encodeURIComponent(code)}/moves`, {player, from, to});
     }
 
     async #send(method, path, body) {

@@ -19,8 +19,31 @@ export class MockChessService {
         return this.#rooms.get(code);
     }
 
+    async makeMove(code, player, from, to) {
+        const room = await this.getRoom(code);
+        return this.#save({
+            ...room,
+            turn: player === room.white ? room.black : room.white,
+            board: movePiece(room.board, from, to),
+            moves: [...room.moves, from + to]
+        });
+    }
+
     #save(room) {
         this.#rooms.set(room.code, room);
         return room;
     }
+}
+
+function movePiece(board, from, to) {
+    const ranks = board.replace(/\d/g, empty => ".".repeat(empty)).split("/").map(rank => [...rank]);
+    const [fromRank, fromFile] = positionOf(from);
+    const [toRank, toFile] = positionOf(to);
+    ranks[toRank][toFile] = ranks[fromRank][fromFile];
+    ranks[fromRank][fromFile] = ".";
+    return ranks.map(rank => rank.join("")).join("/").replace(/\.+/g, empty => empty.length);
+}
+
+function positionOf(square) {
+    return [8 - square[1], "abcdefgh".indexOf(square[0])];
 }
