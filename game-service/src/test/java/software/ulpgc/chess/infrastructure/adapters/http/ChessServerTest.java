@@ -91,6 +91,20 @@ class ChessServerTest {
         assertTrue(response.headers().firstValue("Access-Control-Allow-Origin").isPresent());
     }
 
+    @Test
+    void after_a_checkmate_nobody_can_move() throws Exception {
+        post("/rooms", "{\"player\":\"ana\"}");
+        post("/rooms/K7Q2/join", "{\"player\":\"bob\"}");
+        post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"f2\",\"to\":\"f3\"}");
+        post("/rooms/K7Q2/moves", "{\"player\":\"bob\",\"from\":\"e7\",\"to\":\"e5\"}");
+        post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"g2\",\"to\":\"g4\"}");
+
+        String room = post("/rooms/K7Q2/moves", "{\"player\":\"bob\",\"from\":\"d8\",\"to\":\"h4\"}").body();
+
+        assertTrue(room.contains("\"situation\":\"CHECKMATE\""), room);
+        assertEquals(422, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"a2\",\"to\":\"a3\"}").statusCode());
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
         return send(request(path).GET());
     }
