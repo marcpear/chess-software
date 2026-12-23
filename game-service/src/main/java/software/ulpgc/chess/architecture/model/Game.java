@@ -30,6 +30,10 @@ public class Game implements Iterable<Position> {
         return null;
     }
 
+    public List<Move> moves() {
+        return List.copyOf(moves);
+    }
+
     public Position position() {
         Position position = Position.starting();
         for (Move move : moves) position = position.next(move);
