@@ -84,6 +84,13 @@ class ChessServerTest {
         assertEquals(422, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"e2\",\"to\":\"e5\"}").statusCode());
     }
 
+    @Test
+    void a_web_page_from_another_origin_can_call_the_server() throws Exception {
+        HttpResponse<String> response = send(request("/rooms").header("Origin", "http://localhost:8081").GET());
+
+        assertTrue(response.headers().firstValue("Access-Control-Allow-Origin").isPresent());
+    }
+
     private HttpResponse<String> get(String path) throws Exception {
         return send(request(path).GET());
     }

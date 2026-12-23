@@ -15,6 +15,7 @@ public class ChessServer {
 
     public static Javalin create(RoomController rooms) {
         return Javalin.create(config -> {
+            config.bundledPlugins.enableCors(cors -> cors.addRule(rule -> rule.anyHost()));
             config.jsonMapper(new JavalinGson());
             addRoutes(config, rooms);
             addErrors(config);
