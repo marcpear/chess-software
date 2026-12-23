@@ -13,6 +13,7 @@ import software.ulpgc.chess.architecture.model.board.Square;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.nio.file.Files;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -67,6 +68,16 @@ class JsonFileRoomRepositoryTest {
 
         assertTrue(rooms.findByCode("ZZZZ").isEmpty());
         assertTrue(rooms.findByCode("../K7Q2").isEmpty());
+    }
+
+    @Test
+    void a_damaged_game_does_not_prevent_listing_the_waiting_rooms() throws Exception {
+        Files.writeString(folder.resolve("BAD1.json"), """
+                {"code":"BAD1","white":"ana","black":"bob","createdAt":"2026-12-21T10:00:00Z",
+                 "moves":[{"from":"e2","to":"e5"}]}""");
+        new JsonFileRoomRepository(folder).save(new Room("OLD1", ana, new Game(), TEN));
+
+        assertEquals(List.of("OLD1"), afterRestart().findWaiting().stream().map(Room::code).toList());
     }
 
     private JsonFileRoomRepository afterRestart() {

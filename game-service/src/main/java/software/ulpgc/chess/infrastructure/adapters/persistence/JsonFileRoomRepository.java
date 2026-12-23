@@ -3,7 +3,6 @@ package software.ulpgc.chess.infrastructure.adapters.persistence;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import software.ulpgc.chess.architecture.model.Room;
-import software.ulpgc.chess.architecture.model.RoomStatus;
 import software.ulpgc.chess.architecture.ports.RoomRepository;
 
 import java.io.IOException;
@@ -45,7 +44,7 @@ public class JsonFileRoomRepository implements RoomRepository {
     @Override
     public Optional<Room> findByCode(String code) {
         if (!code.matches("[A-Z0-9]+") || !Files.exists(fileOf(code))) return Optional.empty();
-        return Optional.of(read(fileOf(code)));
+        return Optional.of(read(fileOf(code)).toRoom());
     }
 
     @Override
@@ -53,7 +52,8 @@ public class JsonFileRoomRepository implements RoomRepository {
         try (Stream<Path> files = Files.list(folder)) {
             return files.filter(file -> file.toString().endsWith(EXTENSION))
                     .map(this::read)
-                    .filter(room -> room.status() == RoomStatus.WAITING)
+                    .filter(stored -> stored.black() == null)
+                    .map(StoredRoom::toRoom)
                     .sorted(Comparator.comparing(Room::createdAt))
                     .toList();
         } catch (IOException e) {
@@ -61,9 +61,9 @@ public class JsonFileRoomRepository implements RoomRepository {
         }
     }
 
-    private Room read(Path file) {
+    private StoredRoom read(Path file) {
         try {
-            return GSON.fromJson(Files.readString(file), StoredRoom.class).toRoom();
+            return GSON.fromJson(Files.readString(file), StoredRoom.class);
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }
