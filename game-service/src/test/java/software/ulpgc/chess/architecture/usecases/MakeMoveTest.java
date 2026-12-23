@@ -1,0 +1,46 @@
+package software.ulpgc.chess.architecture.usecases;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.architecture.model.Player;
+import software.ulpgc.chess.architecture.model.Room;
+import software.ulpgc.chess.architecture.model.RoomNotFoundException;
+import software.ulpgc.chess.architecture.model.board.Piece;
+import software.ulpgc.chess.architecture.model.board.Square;
+import software.ulpgc.chess.infrastructure.adapters.persistence.InMemoryRoomRepository;
+
+import java.time.Clock;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+
+class MakeMoveTest {
+    private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
+    private final MakeMove makeMove = new MakeMove(rooms);
+
+    @BeforeEach
+    void ana_and_bob_are_playing() {
+        new CreateRoom(rooms, () -> "K7Q2", Clock.systemUTC()).execute("ana");
+        new JoinRoom(rooms).execute("K7Q2", "bob");
+    }
+
+    @Test
+    void the_move_is_registered_in_the_saved_room() {
+        makeMove.execute("K7Q2", "ana", "e2", "e4");
+
+        Room saved = rooms.findByCode("K7Q2").orElseThrow();
+        assertEquals(Optional.of(Piece.WhitePawn), saved.game().position().board().pieceAt(Square.at("e4")));
+        assertEquals(new Player("bob"), saved.playerToMove());
+    }
+
+    @Test
+    void moving_in_a_room_that_does_not_exist_fails() {
+        assertThrows(RoomNotFoundException.class, () -> makeMove.execute("ZZZZ", "ana", "e2", "e4"));
+    }
+
+    @Test
+    void a_square_outside_the_board_is_rejected() {
+        assertThrows(IllegalArgumentException.class, () -> makeMove.execute("K7Q2", "ana", "e2", "e9"));
+    }
+}
