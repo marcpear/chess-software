@@ -10,7 +10,24 @@
 <body>
 <main>
     <h1>Salas de ajedrez</h1>
-    <div id="board" class="board"></div>
+    <p id="error" class="error" role="alert"></p>
+
+    <form id="lobby" class="panel">
+        <label>Tu nombre <input name="player" required maxlength="20" autocomplete="off"></label>
+        <button name="create">Crear sala</button>
+        <label>Código de la sala <input name="code" maxlength="10" autocomplete="off"></label>
+        <button name="join">Unirse</button>
+    </form>
+
+    <section id="room" hidden>
+        <div class="panel">
+            <p>Sala <strong id="code" class="code"></strong></p>
+            <p id="players"></p>
+            <p id="status"></p>
+            <button id="refresh" type="button">Actualizar</button>
+        </div>
+        <div id="board" class="board"></div>
+    </section>
 </main>
 </body>
 </html>
