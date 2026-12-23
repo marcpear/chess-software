@@ -3,6 +3,8 @@ package software.ulpgc.chess.architecture.model.board;
 public record Square(File file, Rank rank) {
 
 	public static Square at(String value) {
+		if (value == null || !value.matches("[a-h][1-8]"))
+			throw new IllegalArgumentException("Invalid square: " + value);
 		File file = File.of(value.charAt(0));
 		Rank rank = Rank.of(value.charAt(1));
 		return new Square(file, rank);
