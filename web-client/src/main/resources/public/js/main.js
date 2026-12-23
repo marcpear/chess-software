@@ -1,7 +1,9 @@
 import {HttpChessService} from "./adapters/httpChessService.js";
 import {MockChessService} from "./adapters/mockChessService.js";
+import {savedSession} from "./adapters/savedSession.js";
 import {GameSession} from "./application/gameSession.js";
 import {BACKEND_URL} from "./config.js";
+import {onSquareClick} from "./ui/boardView.js";
 import {onLobbySubmit} from "./ui/lobbyView.js";
 import {renderRoom} from "./ui/roomView.js";
 
@@ -13,18 +15,39 @@ const room = document.querySelector("#room");
 const error = document.querySelector("#error");
 
 onLobbySubmit(lobby, {
-    create: player => run(() => session.create(player)),
-    join: (code, player) => run(() => session.join(code, player))
+    create: player => run(() => enter(session.create(player))),
+    join: (code, player) => run(() => enter(session.join(code, player)))
 });
+onSquareClick(document.querySelector("#board"), square => run(() => session.clickSquare(square)));
 document.querySelector("#refresh").addEventListener("click", () => run(() => session.refresh()));
+document.querySelector("#leave").addEventListener("click", () => run(leave));
+
+const saved = savedSession.load();
+if (saved) run(() => session.resume(saved.code, saved.player));
+
+async function enter(entering) {
+    await entering;
+    savedSession.save(session.room.code, session.player);
+}
+
+function leave() {
+    savedSession.clear();
+    session.leave();
+}
 
 async function run(useCase) {
     error.textContent = "";
     try {
         await useCase();
-        lobby.hidden = true;
-        renderRoom(room, session);
     } catch (failure) {
         error.textContent = failure.message;
     }
+    render();
+}
+
+function render() {
+    const isInRoom = session.room !== undefined;
+    lobby.hidden = isInRoom;
+    room.hidden = !isInRoom;
+    if (isInRoom) renderRoom(room, session);
 }

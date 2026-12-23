@@ -3,8 +3,18 @@ import {isWhite} from "../domain/board.js";
 const SYMBOLS = {k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟"};
 const AS_TEXT = "\uFE0E";
 
-export function renderBoard(container, squares) {
+export function onSquareClick(container, action) {
+    container.addEventListener("click", event => {
+        const square = event.target.closest("[data-square]");
+        if (square) action(square.dataset.square);
+    });
+}
+
+export function renderBoard(container, squares, {selected, lastMove}) {
     container.replaceChildren(...squares.map(squareElement));
+    container.querySelector(`[data-square="${selected}"]`)?.classList.add("selected");
+    for (const name of [lastMove.slice(0, 2), lastMove.slice(2)])
+        container.querySelector(`[data-square="${name}"]`)?.classList.add("last-move");
 }
 
 function squareElement({name, piece, isDark}) {
