@@ -26,6 +26,10 @@ export class GameSession {
         this.#room = await this.#service.getRoom(this.#room.code);
     }
 
+    update(room) {
+        this.#room = room;
+    }
+
     leave() {
         this.#enter(undefined, undefined);
     }

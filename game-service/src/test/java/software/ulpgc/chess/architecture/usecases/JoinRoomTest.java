@@ -20,8 +20,7 @@ class JoinRoomTest {
 
     private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
     private final CreateRoom createRoom = new CreateRoom(rooms, () -> "K7Q2", Clock.fixed(NOW, ZoneOffset.UTC));
-    private final JoinRoom joinRoom = new JoinRoom(rooms);
-
+    private final JoinRoom joinRoom = new JoinRoom(rooms, room -> {});
     @Test
     void the_player_who_joins_plays_black_and_the_game_starts() {
         createRoom.execute("ana");

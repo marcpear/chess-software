@@ -28,6 +28,10 @@ public class ChessServer {
         config.routes.get("/rooms/{code}", rooms::get);
         config.routes.post("/rooms/{code}/join", rooms::join);
         config.routes.post("/rooms/{code}/moves", rooms::move);
+        config.routes.ws("/ws/rooms/{code}", socket -> {
+            socket.onConnect(rooms::watch);
+            socket.onClose(rooms::unwatch);
+        });
     }
 
     private static void addErrors(JavalinConfig config) {
@@ -44,4 +48,6 @@ public class ChessServer {
         config.routes.exception(type, (error, context) ->
                 context.status(status).json(Map.of("error", String.valueOf(error.getMessage()))));
     }
+
+
 }

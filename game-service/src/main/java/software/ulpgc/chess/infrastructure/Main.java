@@ -10,6 +10,7 @@ import software.ulpgc.chess.infrastructure.adapters.RandomRoomCodeGenerator;
 import software.ulpgc.chess.infrastructure.adapters.http.ChessServer;
 import software.ulpgc.chess.infrastructure.adapters.http.RoomController;
 import software.ulpgc.chess.infrastructure.adapters.persistence.JsonFileRoomRepository;
+import software.ulpgc.chess.infrastructure.adapters.http.WebSocketRoomNotifier;
 import java.nio.file.Path;
 import java.time.Clock;
 
@@ -17,12 +18,14 @@ public class Main {
 
     static void main() {
         RoomRepository rooms = new JsonFileRoomRepository(dataFolder());
+        WebSocketRoomNotifier notifier = new WebSocketRoomNotifier();
         RoomController controller = new RoomController(
                 new CreateRoom(rooms, new RandomRoomCodeGenerator(), Clock.systemUTC()),
-                new JoinRoom(rooms),
-                new MakeMove(rooms),
+                new JoinRoom(rooms, notifier),
+                new MakeMove(rooms, notifier),
                 new GetRoom(rooms),
-                new ListWaitingRooms(rooms)
+                new ListWaitingRooms(rooms),
+                notifier
         );
         ChessServer.create(controller).start(port());
     }

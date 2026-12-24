@@ -8,6 +8,9 @@ import software.ulpgc.chess.architecture.model.RoomNotFoundException;
 import software.ulpgc.chess.architecture.model.board.Piece;
 import software.ulpgc.chess.architecture.model.board.Square;
 import software.ulpgc.chess.infrastructure.adapters.persistence.InMemoryRoomRepository;
+import software.ulpgc.chess.architecture.model.MoveException;
+import java.util.ArrayList;
+import java.util.List;
 
 import java.time.Clock;
 import java.util.Optional;
@@ -17,12 +20,13 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class MakeMoveTest {
     private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
-    private final MakeMove makeMove = new MakeMove(rooms);
+    private final List<Room> notified = new ArrayList<>();
+    private final MakeMove makeMove = new MakeMove(rooms, notified::add);
 
     @BeforeEach
     void ana_and_bob_are_playing() {
         new CreateRoom(rooms, () -> "K7Q2", Clock.systemUTC()).execute("ana");
-        new JoinRoom(rooms).execute("K7Q2", "bob");
+        new JoinRoom(rooms, notified::add).execute("K7Q2", "bob");
     }
 
     @Test
@@ -42,5 +46,13 @@ class MakeMoveTest {
     @Test
     void a_square_outside_the_board_is_rejected() {
         assertThrows(IllegalArgumentException.class, () -> makeMove.execute("K7Q2", "ana", "e2", "e9"));
+    }
+
+    @Test
+    void joining_and_moving_are_notified_but_a_rejected_move_is_not() {
+        makeMove.execute("K7Q2", "ana", "e2", "e4");
+        assertThrows(MoveException.class, () -> makeMove.execute("K7Q2", "bob", "e7", "e4"));
+
+        assertEquals(List.of("K7Q2", "K7Q2"), notified.stream().map(Room::code).toList());
     }
 }

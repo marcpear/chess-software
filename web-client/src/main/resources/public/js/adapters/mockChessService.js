@@ -33,6 +33,10 @@ export class MockChessService {
         this.#rooms.set(room.code, room);
         return room;
     }
+
+    watch() {
+        return () => {};
+    }
 }
 
 function movePiece(board, from, to) {

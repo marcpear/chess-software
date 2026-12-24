@@ -10,6 +10,12 @@ import software.ulpgc.chess.architecture.usecases.JoinRoom;
 import software.ulpgc.chess.architecture.usecases.ListWaitingRooms;
 import software.ulpgc.chess.architecture.usecases.MakeMove;
 import software.ulpgc.chess.infrastructure.adapters.persistence.InMemoryRoomRepository;
+import java.net.http.WebSocket;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -27,12 +33,14 @@ class ChessServerTest {
     @BeforeEach
     void start() {
         InMemoryRoomRepository rooms = new InMemoryRoomRepository();
+        WebSocketRoomNotifier notifier = new WebSocketRoomNotifier();
         server = ChessServer.create(new RoomController(
                 new CreateRoom(rooms, () -> "K7Q2", Clock.systemUTC()),
-                new JoinRoom(rooms),
-                new MakeMove(rooms),
+                new JoinRoom(rooms, notifier),
+                new MakeMove(rooms, notifier),
                 new GetRoom(rooms),
-                new ListWaitingRooms(rooms)
+                new ListWaitingRooms(rooms),
+                notifier
         )).start(0);
     }
 
@@ -103,6 +111,46 @@ class ChessServerTest {
 
         assertTrue(room.contains("\"situation\":\"CHECKMATE\""), room);
         assertEquals(422, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"a2\",\"to\":\"a3\"}").statusCode());
+    }
+
+    @Test
+    void whoever_watches_a_room_receives_its_state_and_every_change() throws Exception {
+        post("/rooms", "{\"player\":\"ana\"}");
+        BlockingQueue<String> messages = watch("K7Q2");
+        assertTrue(next(messages).contains("\"status\":\"WAITING\""));
+
+        post("/rooms/K7Q2/join", "{\"player\":\"bob\"}");
+        assertTrue(next(messages).contains("\"black\":\"bob\""));
+
+        post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"e2\",\"to\":\"e4\"}");
+        assertTrue(next(messages).contains("\"moves\":[\"e2e4\"]"));
+    }
+
+    private BlockingQueue<String> watch(String code) {
+        BlockingQueue<String> messages = new LinkedBlockingQueue<>();
+        client.newWebSocketBuilder().buildAsync(
+                URI.create("ws://localhost:" + server.port() + "/ws/rooms/" + code),
+                new WebSocket.Listener() {
+                    private final StringBuilder text = new StringBuilder();
+
+                    @Override
+                    public CompletionStage<?> onText(WebSocket socket, CharSequence data, boolean last) {
+                        text.append(data);
+                        if (last) {
+                            messages.add(text.toString());
+                            text.setLength(0);
+                        }
+                        socket.request(1);
+                        return null;
+                    }
+                }).join();
+        return messages;
+    }
+
+    private static String next(BlockingQueue<String> messages) throws InterruptedException {
+        String message = messages.poll(5, TimeUnit.SECONDS);
+        assertNotNull(message, "no message arrived");
+        return message;
     }
 
     private HttpResponse<String> get(String path) throws Exception {

@@ -7,6 +7,8 @@ import software.ulpgc.chess.architecture.usecases.GetRoom;
 import software.ulpgc.chess.architecture.usecases.JoinRoom;
 import software.ulpgc.chess.architecture.usecases.ListWaitingRooms;
 import software.ulpgc.chess.architecture.usecases.MakeMove;
+import io.javalin.websocket.WsCloseContext;
+import io.javalin.websocket.WsConnectContext;
 
 public class RoomController {
     private static final Gson GSON = new Gson();
@@ -16,14 +18,17 @@ public class RoomController {
     private final MakeMove makeMove;
     private final GetRoom getRoom;
     private final ListWaitingRooms listWaitingRooms;
+    private final WebSocketRoomNotifier watchers;
 
     public RoomController(CreateRoom createRoom, JoinRoom joinRoom, MakeMove makeMove,
-                          GetRoom getRoom, ListWaitingRooms listWaitingRooms) {
+                          GetRoom getRoom, ListWaitingRooms listWaitingRooms,
+                          WebSocketRoomNotifier watchers) {
         this.createRoom = createRoom;
         this.joinRoom = joinRoom;
         this.makeMove = makeMove;
         this.getRoom = getRoom;
         this.listWaitingRooms = listWaitingRooms;
+        this.watchers = watchers;
     }
 
     synchronized void create(Context context) {
@@ -48,6 +53,14 @@ public class RoomController {
 
     synchronized void listWaiting(Context context) {
         context.json(listWaitingRooms.execute().stream().map(RoomResponse::of).toList());
+    }
+
+    synchronized void watch(WsConnectContext context) {
+        watchers.add(context, getRoom.execute(context.pathParam("code")));
+    }
+
+    void unwatch(WsCloseContext context) {
+        watchers.remove(context);
     }
 
     private static <T> T body(Context context, Class<T> type) {
