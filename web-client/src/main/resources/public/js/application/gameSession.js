@@ -56,7 +56,11 @@ export class GameSession {
     }
 
     get isMyTurn() {
-        return this.#room.status === "IN_PROGRESS" && this.#room.turn === this.#player;
+        return this.#room.status === "IN_PROGRESS" && !this.#isOver && this.#room.turn === this.#player;
+    }
+
+    get #isOver() {
+        return ["CHECKMATE", "STALEMATE"].includes(this.#room.situation);
     }
 
     #isMyPiece(name) {

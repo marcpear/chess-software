@@ -14,7 +14,10 @@ export function renderRoom(container, {room, playsBlack, isMyTurn, selected}) {
     });
 }
 
-function statusText(room, isMyTurn) {
+export function statusText(room, isMyTurn) {
     if (room.status === "WAITING") return "Esperando rival. Comparte el código de la sala.";
-    return isMyTurn ? "Te toca mover" : `Turno de ${room.turn}`;
+    if (room.situation === "CHECKMATE") return `Jaque mate. Gana ${room.turn === room.white ? room.black : room.white}`;
+    if (room.situation === "STALEMATE") return "Tablas: rey ahogado";
+    const turn = isMyTurn ? "Te toca mover" : `Turno de ${room.turn}`;
+    return room.situation === "CHECK" ? `¡Jaque! ${turn}` : turn;
 }
