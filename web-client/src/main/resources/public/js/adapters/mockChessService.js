@@ -19,6 +19,13 @@ export class MockChessService {
         return this.#rooms.get(code);
     }
 
+    async getPositions(code) {
+        const boards = [STARTING_BOARD];
+        for (const move of (await this.getRoom(code)).moves)
+            boards.push(movePiece(boards.at(-1), move.slice(0, 2), move.slice(2)));
+        return boards;
+    }
+
     async makeMove(code, player, from, to) {
         const room = await this.getRoom(code);
         return this.#save({
