@@ -13,13 +13,12 @@ beforeEach(() => {
         sockets.push(socket);
         return socket;
     };
-    stop = new WebSocketRoomWatcher("http://server", open, 1).watch("K7Q2", room => received.push(room));
-});
+    stop = new WebSocketRoomWatcher("http://server", open, 1).watch("K7Q2", "josé", room => received.push(room));});
 
 test("every message of the room reaches the application", () => {
     sockets[0].onmessage({data: '{"turn":"bob"}'});
 
-    assert.equal(sockets[0].url, "ws://server/ws/rooms/K7Q2");
+    assert.equal(sockets[0].url, "ws://server/ws/rooms/K7Q2?player=jos%C3%A9");
     assert.deepEqual(received, [{turn: "bob"}]);
 });
 

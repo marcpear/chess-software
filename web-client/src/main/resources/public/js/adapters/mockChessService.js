@@ -5,13 +5,13 @@ export class MockChessService {
 
     async createRoom(player) {
         const code = `MOCK${this.#rooms.size + 1}`;
-        return this.#save({code, status: "WAITING", white: player, turn: player, board: STARTING_BOARD, moves: []});
-    }
+        return this.#save({code, status: "WAITING", white: player, turn: player, board: STARTING_BOARD, moves: [],
+            connected: [player]});    }
 
     async joinRoom(code, player) {
         const room = await this.getRoom(code);
         if (room.black) throw new Error("La sala está llena");
-        return this.#save({...room, status: "IN_PROGRESS", black: player});
+        return this.#save({...room, status: "IN_PROGRESS", black: player, connected: [room.white, player]});
     }
 
     async getRoom(code) {

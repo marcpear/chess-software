@@ -46,7 +46,7 @@ if (saved) run(() => enter(session.resume(saved.code, saved.player)));
 async function enter(entering) {
     await entering;
     savedSession.save(session.room.code, session.player);
-    stopWatching = watcher.watch(session.room.code, changedRoom => {
+    stopWatching = watcher.watch(session.room.code, session.player, changedRoom => {
         session.update(changedRoom);
         render();
     });

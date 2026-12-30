@@ -7,6 +7,7 @@ export function renderRoom(container, {room, player, playsBlack, isMyTurn, isPla
     show("#code", room.code);
     show("#players", `Blancas: ${room.white} · Negras: ${room.black ?? "—"}`);
     show("#status", statusText(room, isMyTurn));
+    show("#rival", isPlaying ? rivalText(room, player) : "");
     show("#draw", drawText(room, player));
     container.querySelector("#draw").disabled = room.drawOffer === player;
     container.querySelector("#playing").hidden = !isPlaying;
@@ -23,6 +24,11 @@ export function statusText(room, isMyTurn) {
     if (isOver(room.situation)) return resultText(room);
     const turn = isMyTurn ? "Te toca mover" : `Turno de ${room.turn}`;
     return room.situation === "CHECK" ? `¡Jaque! ${turn}` : turn;
+}
+
+export function rivalText({white, black, connected}, player) {
+    const rival = player === white ? black : white;
+    return connected.includes(rival) ? "" : `${rival} no está conectado`;
 }
 
 export function drawText({drawOffer}, player) {

@@ -46,6 +46,17 @@ h2 {
     font-size: 1.2rem;
 }
 
+.card .warning {
+    padding: 8px 12px;
+    border-left: 4px solid var(--gold);
+    background: var(--page);
+    color: var(--ink);
+}
+
+.warning:empty {
+    display: none;
+}
+
 .error {
     max-width: 440px;
     margin: 0 auto 16px;

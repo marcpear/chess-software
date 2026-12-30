@@ -1,8 +1,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {GameSession} from "../../main/resources/public/js/application/gameSession.js";
-import {statusText} from "../../main/resources/public/js/ui/roomView.js";
-
+import {rivalText, statusText} from "../../main/resources/public/js/ui/roomView.js";
 const room = {status: "IN_PROGRESS", white: "ana", black: "bob", turn: "ana", situation: "NORMAL"};
 
 test("the status tells whose turn it is and warns about a check", () => {
@@ -30,4 +29,10 @@ test("nobody is on turn once the game is over", async () => {
 test("a draw explains its reason", () => {
     assert.equal(statusText({...room, situation: "STALEMATE"}, false), "Tablas: rey ahogado");
     assert.match(statusText({...room, situation: "REPETITION"}, false), /^Tablas: .*repetido/);
+});
+
+test("a warning is shown only while the opponent is not connected", () => {
+    assert.equal(rivalText({...room, connected: ["ana", "bob"]}, "ana"), "");
+    assert.equal(rivalText({...room, connected: ["ana"]}, "ana"), "bob no está conectado");
+    assert.equal(rivalText({...room, connected: ["bob"]}, "bob"), "ana no está conectado");
 });

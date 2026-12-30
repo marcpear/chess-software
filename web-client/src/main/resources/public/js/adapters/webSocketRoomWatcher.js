@@ -11,12 +11,13 @@ export class WebSocketRoomWatcher {
         this.#retryAfter = retryAfter;
     }
 
-    watch(code, onChange) {
+    watch(code, player, onChange) {
         let socket;
         let retry;
         let stopped = false;
+        const url = `${this.#baseUrl}/ws/rooms/${encodeURIComponent(code)}?player=${encodeURIComponent(player)}`;
         const connect = () => {
-            socket = this.#open(`${this.#baseUrl}/ws/rooms/${encodeURIComponent(code)}`);
+            socket = this.#open(url);
             socket.onmessage = ({data}) => {
                 if (!stopped) onChange(JSON.parse(data));
             };
