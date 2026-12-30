@@ -90,6 +90,8 @@ Con un **código de sala** de 6 caracteres. Quien crea la sala juega con blancas
 
 El código no usa `O`, `0`, `I` ni `1`, que se confunden al leerlos o dictarlos.
 
+Durante la partida, cada jugador ve un aviso si su rival no está conectado.
+
 ## Idea propia: ver la repetición de una partida
 
 Cualquier partida guardada se puede recorrer jugada a jugada, hacia delante y hacia atrás, escribiendo su código o desde la propia sala.
@@ -127,6 +129,7 @@ flowchart LR
 | Preguntar qué pieza se elige al coronar | Sí | |
 | Decidir si una jugada es legal | | Sí |
 | Saber de quién es el turno y quién ha ganado | Lo muestra | Lo decide |
+| Saber quién está conectado | Lo muestra | Lo decide |
 | Guardar las partidas | | Sí |
 
 El frontend nunca accede a los archivos de las partidas: todo pasa por el backend.
@@ -143,7 +146,7 @@ El frontend nunca accede a los archivos de las partidas: todo pasa por el backen
 | `POST /rooms/{code}/moves` | Mover |
 | `POST /rooms/{code}/resign` | Abandonar |
 | `POST /rooms/{code}/draw` | Ofrecer o aceptar tablas |
-| `WS /ws/rooms/{code}` | Recibir la sala cada vez que cambia |
+| `WS /ws/rooms/{code}?player={nombre}` | Recibir la sala cada vez que cambia o alguien se conecta o desconecta |
 
 Los cuerpos JSON, las respuestas y los errores están en **[docs/contrato.md](docs/contrato.md)**.
 
@@ -177,6 +180,7 @@ El código está en `game-service/src/main/java/software/ulpgc/chess`:
 - **`architecture` no depende de `infrastructure`**: no conoce HTTP, JSON ni archivos.
 - **Los puertos de entrada son los propios casos de uso.** No tienen una interfaz aparte porque solo existiría una implementación de cada uno.
 - **Cambiar de tecnología es escribir otro adaptador.** Para usar una base de datos SQL bastaría con otra clase que implemente `RoomRepository` y cambiar una línea de `Main`. Los tests ya sustituyen los archivos por `InMemoryRoomRepository`.
+- **Quién está conectado solo lo sabe el adaptador WebSocket.** No forma parte de la partida, así que no está en el modelo ni se guarda.
 
 ## Arquitectura hexagonal del frontend
 
@@ -257,13 +261,13 @@ El backend valida todas las jugadas:
 
 | Qué | Comando | Resultado |
 |---|---|---|
-| Backend | `.\mvnw.cmd test`, desde `game-service` | 102 tests correctos |
-| Frontend | `node --test "src/test/js/*.test.mjs"`, desde `web-client` (con Node.js 24) | 34 tests correctos |
+| Backend | `.\mvnw.cmd test`, desde `game-service` | 103 tests correctos |
+| Frontend | `node --test "src/test/js/*.test.mjs"`, desde `web-client` (con Node.js 24) | 35 tests correctos |
 
 | Qué se comprueba | Test |
 |---|---|
 | Dos jugadores se unen a una sala y juegan por HTTP | `ChessServerTest` |
-| Los avisos por WebSocket | `ChessServerTest` |
+| Los avisos por WebSocket, también al conectarse y desconectarse | `ChessServerTest` |
 | Las partidas se conservan tras un reinicio | `JsonFileRoomRepositoryTest` |
 | Las reglas del ajedrez | `MoveValidatorTest`, `KingSafetyTest`, `EnPassantTest`, `PromotionTest`, `RefereeTest`, `DrawTest` |
 | El frontend vuelve a conectarse si se corta la conexión | `webSocketRoomWatcher.test.mjs` |
@@ -275,6 +279,7 @@ El backend valida todas las jugadas:
 |---|---|
 | Crear una sala y unirse desde otra pestaña | La primera pestaña muestra al rival sin recargar |
 | Mover en una pestaña | La jugada aparece en la otra |
+| Cerrar la pestaña de un jugador | El rival ve «Pedro no está conectado» |
 | Intentar una jugada ilegal | «Esa jugada no está permitida» |
 | Unirse con un código que no existe | «Esa sala no existe» |
 | Unirse a una sala con dos jugadores | «La sala está llena o la partida ya ha terminado» |
@@ -296,7 +301,7 @@ El backend valida todas las jugadas:
 - **Usuarios:** no hay contraseñas. Quien conozca el código de una sala y el nombre de un jugador puede actuar en su lugar.
 - **Reglas:** las tablas por repetición y por 50 jugadas se aplican solas. En el reglamento, un jugador tiene que reclamarlas.
 - **Tiempo:** no hay reloj, y una partida abandonada sin pulsar **Abandonar** queda abierta.
-- **Desconexiones:** el navegador vuelve a conectarse solo, pero no se avisa al rival.
+- **Desconexiones:** si se cierra la pestaña, el rival lo ve al momento. Si se corta la red de golpe, el aviso puede tardar. Quien cierra la pestaña no puede volver a entrar en su partida desde una nueva.
 - **Salas disponibles:** el backend ofrece la lista de salas en espera, pero la web todavía no la muestra. Hay que conocer el código.
 - **Concurrencia:** el backend atiende las peticiones de una en una para que dos jugadas no se pisen. Es suficiente para pocas partidas, pero solo funciona con un único servidor.
 - **Persistencia:** para listar las salas en espera se leen todos los archivos, lo que sería lento con miles de partidas.

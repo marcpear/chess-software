@@ -51,7 +51,8 @@ Es la respuesta de casi todas las rutas y también el mensaje del WebSocket:
   "situation": "NORMAL",
   "board": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
   "moves": ["e2e4"],
-  "createdAt": "2026-12-30T14:10:55Z"
+  "createdAt": "2026-12-30T14:10:55Z",
+  "connected": ["ana", "bob"]
 }
 ```
 
@@ -67,6 +68,7 @@ Es la respuesta de casi todas las rutas y también el mensaje del WebSocket:
 | `board` | Piezas en notación FEN: de la fila 8 a la 1, mayúsculas para blancas y números para casillas vacías |
 | `moves` | Jugadas en orden: origen, destino y pieza de coronación si la hay (`a7b8n`) |
 | `createdAt` | Fecha de creación en UTC (ISO 8601) |
+| `connected` | Nombres de quienes están conectados ahora por WebSocket |
 
 `black`, `winner` y `drawOffer` **no aparecen** mientras no tengan valor.
 
@@ -120,11 +122,14 @@ El frontend elige el mensaje que ve el usuario según el código HTTP, no según
 
 ## WebSocket
 
-`WS /ws/rooms/{code}`
+`WS /ws/rooms/{code}?player={nombre}`
+
+`player` indica quién se conecta. Sin él también se reciben los avisos, pero no se aparece en `connected`.
 
 | Momento | Qué ocurre |
 |---|---|
-| Al conectarse | El servidor envía la sala actual |
+| Al conectarse un navegador | El servidor envía la sala actual a todos los conectados a ella, también al nuevo |
+| Al desconectarse un navegador | El servidor envía la sala actualizada a los que quedan |
 | Al unirse el rival, mover, abandonar u ofrecer o aceptar tablas | El servidor envía la sala actualizada a todos los conectados a ella |
 | Si la sala no existe | El servidor cierra la conexión con el código `1011` |
 | Si se corta la conexión | El frontend vuelve a conectarse a los 2 segundos y recibe la sala actual |
@@ -137,9 +142,9 @@ El frontend elige el mensaje que ve el usuario según el código HTTP, no según
 | Paso | Ana | Bob | Aviso por WebSocket |
 |---|---|---|---|
 | 1 | `POST /rooms` y recibe el código | | |
-| 2 | Se conecta a `/ws/rooms/K7Q2MX` | | Ana recibe la sala en `WAITING` |
+| 2 | Se conecta a `/ws/rooms/K7Q2MX?player=ana` | | Ana recibe la sala en `WAITING` |
 | 3 | | `POST /rooms/K7Q2MX/join` | Ana recibe la sala en `IN_PROGRESS` |
-| 4 | | Se conecta a `/ws/rooms/K7Q2MX` | Bob recibe la sala |
+| 4 | | Se conecta a `/ws/rooms/K7Q2MX?player=bob` | Los dos reciben la sala, con ambos en `connected` |
 | 5 | `POST /rooms/K7Q2MX/moves` | | Los dos reciben la jugada |
 
 ## Dónde está en el código
