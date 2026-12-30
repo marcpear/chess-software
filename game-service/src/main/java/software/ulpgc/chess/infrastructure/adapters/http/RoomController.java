@@ -12,6 +12,7 @@ import io.javalin.websocket.WsConnectContext;
 import software.ulpgc.chess.architecture.model.Position;
 import java.util.ArrayList;
 import java.util.List;
+import software.ulpgc.chess.architecture.model.Move;
 
 public class RoomController {
     private static final Gson GSON = new Gson();
@@ -47,7 +48,7 @@ public class RoomController {
     synchronized void move(Context context) {
         MoveRequest request = body(context, MoveRequest.class);
         context.json(RoomResponse.of(makeMove.execute(
-                context.pathParam("code"), request.player(), request.from(), request.to())));
+                context.pathParam("code"), request.player(), request.toMove())));
     }
 
     synchronized void get(Context context) {
@@ -81,5 +82,9 @@ public class RoomController {
 
     record PlayerRequest(String player) {}
 
-    record MoveRequest(String player, String from, String to) {}
+    record MoveRequest(String player, String from, String to, String promotion) {
+        Move toMove() {
+            return Move.of(from, to, promotion);
+        }
+    }
 }

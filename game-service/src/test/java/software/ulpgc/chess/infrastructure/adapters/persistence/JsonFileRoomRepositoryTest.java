@@ -80,6 +80,21 @@ class JsonFileRoomRepositoryTest {
         assertEquals(List.of("OLD1"), afterRestart().findWaiting().stream().map(Room::code).toList());
     }
 
+    @Test
+    void the_piece_chosen_in_a_promotion_survives_a_restart() {
+        Game game = new Game()
+                .add(move("a2", "a4")).add(move("b7", "b5"))
+                .add(move("a4", "b5")).add(move("h7", "h6"))
+                .add(move("b5", "b6")).add(move("h6", "h5"))
+                .add(move("b6", "a7")).add(move("h5", "h4"))
+                .add(Move.of("a7", "b8", "n"));
+        Room room = new Room("PROM1", ana, game, TEN);
+        room.join(bob);
+        new JsonFileRoomRepository(folder).save(room);
+
+        assertEquals(game.position(), afterRestart().findByCode("PROM1").orElseThrow().game().position());
+    }
+
     private JsonFileRoomRepository afterRestart() {
         return new JsonFileRoomRepository(folder);
     }

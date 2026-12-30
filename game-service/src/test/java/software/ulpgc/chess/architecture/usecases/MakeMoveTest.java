@@ -18,6 +18,8 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import software.ulpgc.chess.architecture.model.Move;
+
 class MakeMoveTest {
     private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
     private final List<Room> notified = new ArrayList<>();
@@ -31,7 +33,7 @@ class MakeMoveTest {
 
     @Test
     void the_move_is_registered_in_the_saved_room() {
-        makeMove.execute("K7Q2", "ana", "e2", "e4");
+        makeMove.execute("K7Q2", "ana", move("e2", "e4"));
 
         Room saved = rooms.findByCode("K7Q2").orElseThrow();
         assertEquals(Optional.of(Piece.WhitePawn), saved.game().position().board().pieceAt(Square.at("e4")));
@@ -40,19 +42,25 @@ class MakeMoveTest {
 
     @Test
     void moving_in_a_room_that_does_not_exist_fails() {
-        assertThrows(RoomNotFoundException.class, () -> makeMove.execute("ZZZZ", "ana", "e2", "e4"));
+        assertThrows(RoomNotFoundException.class, () -> makeMove.execute("ZZZZ", "ana", move("e2", "e4")));
     }
 
     @Test
     void a_square_outside_the_board_is_rejected() {
-        assertThrows(IllegalArgumentException.class, () -> makeMove.execute("K7Q2", "ana", "e2", "e9"));
+        assertThrows(IllegalArgumentException.class, () -> makeMove.execute("K7Q2", "ana", move("e2", "e9")));
     }
 
     @Test
     void joining_and_moving_are_notified_but_a_rejected_move_is_not() {
-        makeMove.execute("K7Q2", "ana", "e2", "e4");
-        assertThrows(MoveException.class, () -> makeMove.execute("K7Q2", "bob", "e7", "e4"));
+        makeMove.execute("K7Q2", "ana", move("e2", "e4"));
+        assertThrows(MoveException.class, () -> makeMove.execute("K7Q2", "bob", move("e7", "e4")));
 
         assertEquals(List.of("K7Q2", "K7Q2"), notified.stream().map(Room::code).toList());
     }
+
+    private static Move move(String from, String to) {
+        return Move.of(from, to, null);
+    }
+
+
 }

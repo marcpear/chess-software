@@ -4,7 +4,6 @@ import software.ulpgc.chess.architecture.model.Move;
 import software.ulpgc.chess.architecture.model.Player;
 import software.ulpgc.chess.architecture.model.Room;
 import software.ulpgc.chess.architecture.model.RoomNotFoundException;
-import software.ulpgc.chess.architecture.model.board.Square;
 import software.ulpgc.chess.architecture.ports.RoomNotifier;
 import software.ulpgc.chess.architecture.ports.RoomRepository;
 
@@ -17,9 +16,9 @@ public class MakeMove {
         this.notifier = notifier;
     }
 
-    public Room execute(String code, String playerName, String from, String to) {
+    public Room execute(String code, String playerName, Move move) {
         Room room = rooms.findByCode(code).orElseThrow(() -> new RoomNotFoundException(code));
-        room.move(new Player(playerName), new Move(Square.at(from), Square.at(to)));
+        room.move(new Player(playerName), move);
         rooms.save(room);
         notifier.roomChanged(room);
         return room;
