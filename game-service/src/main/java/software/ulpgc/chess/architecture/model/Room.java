@@ -1,8 +1,9 @@
 package software.ulpgc.chess.architecture.model;
 
+import software.ulpgc.chess.architecture.model.board.Color;
+
 import java.time.Instant;
 import java.util.Optional;
-import software.ulpgc.chess.architecture.model.board.Color;
 
 public class Room {
     private final String code;
@@ -10,6 +11,9 @@ public class Room {
     private final Game game;
     private final Instant createdAt;
     private Player black;
+    private Player resigned;
+    private Player drawOffer;
+    private boolean drawAgreed;
 
     public Room(String code, Player white, Game game, Instant createdAt) {
         this.code = code;
@@ -25,9 +29,35 @@ public class Room {
     }
 
     public void move(Player player, Move move) {
-        if (status() != RoomStatus.IN_PROGRESS) throw new IllegalStateException("The game has not started yet");
+        requireStarted();
         if (!player.equals(playerToMove())) throw new NotYourTurnException(player);
         game.add(move);
+        if (!player.equals(drawOffer)) drawOffer = null;
+    }
+
+    public void resign(Player player) {
+        requireStarted();
+        requirePlayer(player);
+        resigned = player;
+    }
+
+    public void offerDraw(Player player) {
+        requireStarted();
+        requirePlayer(player);
+        if (opponentOf(player).equals(drawOffer)) drawAgreed = true;
+        else drawOffer = player;
+    }
+
+    public Player opponentOf(Player player) {
+        return player.equals(white) ? black : white;
+    }
+
+    private void requireStarted() {
+        if (status() != RoomStatus.IN_PROGRESS) throw new IllegalStateException("The game has not started yet");
+    }
+
+    private void requirePlayer(Player player) {
+        if (!player.equals(white) && !player.equals(black)) throw new NotAPlayerException(player);
     }
 
     public Player playerToMove() {
@@ -48,6 +78,18 @@ public class Room {
 
     public Optional<Player> black() {
         return Optional.ofNullable(black);
+    }
+
+    public Optional<Player> resigned() {
+        return Optional.ofNullable(resigned);
+    }
+
+    public Optional<Player> drawOffer() {
+        return Optional.ofNullable(drawOffer);
+    }
+
+    public boolean isDrawAgreed() {
+        return drawAgreed;
     }
 
     public Game game() {

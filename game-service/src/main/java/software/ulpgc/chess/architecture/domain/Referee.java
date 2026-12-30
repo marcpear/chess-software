@@ -9,8 +9,26 @@ import software.ulpgc.chess.architecture.model.board.Square;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
+import software.ulpgc.chess.architecture.model.Player;
+import software.ulpgc.chess.architecture.model.Room;
+import java.util.Optional;
+
 public class Referee {
     private final MoveValidator validator = new MoveValidator();
+
+    public Situation situationOf(Room room) {
+        if (room.resigned().isPresent()) return Situation.RESIGNATION;
+        if (room.isDrawAgreed()) return Situation.AGREEMENT;
+        return situationOf(room.game());
+    }
+
+    public Optional<Player> winnerOf(Room room) {
+        return switch (situationOf(room)) {
+            case RESIGNATION -> room.resigned().map(room::opponentOf);
+            case CHECKMATE -> Optional.of(room.opponentOf(room.playerToMove()));
+            default -> Optional.empty();
+        };
+    }
 
     public Situation situationOf(Game game) {
         Situation situation = situationOf(game.position());

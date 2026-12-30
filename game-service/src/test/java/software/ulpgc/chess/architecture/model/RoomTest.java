@@ -11,6 +11,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class RoomTest {
     private static final Instant NOW = Instant.parse("2026-12-21T10:00:00Z");
@@ -100,6 +101,37 @@ class RoomTest {
         Room room = startedRoom();
 
         assertThrows(MoveException.class, () -> room.move(ana, move("e2", "e5")));
+    }
+
+    @Test
+    void a_draw_needs_both_players() {
+        Room room = startedRoom();
+
+        room.offerDraw(ana);
+        room.offerDraw(ana);
+        assertFalse(room.isDrawAgreed());
+
+        room.offerDraw(bob);
+        assertTrue(room.isDrawAgreed());
+    }
+
+    @Test
+    void a_draw_offer_is_rejected_when_the_opponent_moves() {
+        Room room = startedRoom();
+        room.offerDraw(ana);
+
+        room.move(ana, move("e2", "e4"));
+        assertEquals(Optional.of(ana), room.drawOffer());
+
+        room.move(bob, move("e7", "e5"));
+        assertEquals(Optional.empty(), room.drawOffer());
+    }
+
+    @Test
+    void only_the_players_of_a_started_game_can_resign_or_offer_a_draw() {
+        assertThrows(IllegalStateException.class, () -> newRoomCreatedBy(ana).resign(ana));
+        assertThrows(NotAPlayerException.class, () -> startedRoom().resign(new Player("carla")));
+        assertThrows(NotAPlayerException.class, () -> startedRoom().offerDraw(new Player("carla")));
     }
 
     private static Room newRoomCreatedBy(Player creator) {
