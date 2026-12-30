@@ -13,6 +13,8 @@ import software.ulpgc.chess.architecture.model.Position;
 import java.util.ArrayList;
 import java.util.List;
 import software.ulpgc.chess.architecture.model.Move;
+import software.ulpgc.chess.architecture.usecases.OfferDraw;
+import software.ulpgc.chess.architecture.usecases.Resign;
 
 public class RoomController {
     private static final Gson GSON = new Gson();
@@ -20,16 +22,21 @@ public class RoomController {
     private final CreateRoom createRoom;
     private final JoinRoom joinRoom;
     private final MakeMove makeMove;
+    private final Resign resign;
+    private final OfferDraw offerDraw;
     private final GetRoom getRoom;
     private final ListWaitingRooms listWaitingRooms;
     private final WebSocketRoomNotifier watchers;
 
     public RoomController(CreateRoom createRoom, JoinRoom joinRoom, MakeMove makeMove,
+                          Resign resign, OfferDraw offerDraw,
                           GetRoom getRoom, ListWaitingRooms listWaitingRooms,
                           WebSocketRoomNotifier watchers) {
         this.createRoom = createRoom;
         this.joinRoom = joinRoom;
         this.makeMove = makeMove;
+        this.resign = resign;
+        this.offerDraw = offerDraw;
         this.getRoom = getRoom;
         this.listWaitingRooms = listWaitingRooms;
         this.watchers = watchers;
@@ -53,6 +60,16 @@ public class RoomController {
 
     synchronized void get(Context context) {
         context.json(RoomResponse.of(getRoom.execute(context.pathParam("code"))));
+    }
+
+    synchronized void resign(Context context) {
+        PlayerRequest request = body(context, PlayerRequest.class);
+        context.json(RoomResponse.of(resign.execute(context.pathParam("code"), request.player())));
+    }
+
+    synchronized void offerDraw(Context context) {
+        PlayerRequest request = body(context, PlayerRequest.class);
+        context.json(RoomResponse.of(offerDraw.execute(context.pathParam("code"), request.player())));
     }
 
     synchronized void positions(Context context) {

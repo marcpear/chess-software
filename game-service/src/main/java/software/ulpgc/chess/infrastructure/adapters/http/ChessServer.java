@@ -8,6 +8,7 @@ import software.ulpgc.chess.architecture.model.MoveException;
 import software.ulpgc.chess.architecture.model.NotYourTurnException;
 import software.ulpgc.chess.architecture.model.RoomFullException;
 import software.ulpgc.chess.architecture.model.RoomNotFoundException;
+import software.ulpgc.chess.architecture.model.NotAPlayerException;
 
 import java.util.Map;
 
@@ -29,6 +30,8 @@ public class ChessServer {
         config.routes.get("/rooms/{code}/positions", rooms::positions);
         config.routes.post("/rooms/{code}/join", rooms::join);
         config.routes.post("/rooms/{code}/moves", rooms::move);
+        config.routes.post("/rooms/{code}/resign", rooms::resign);
+        config.routes.post("/rooms/{code}/draw", rooms::offerDraw);
         config.routes.ws("/ws/rooms/{code}", socket -> {
             socket.onConnect(rooms::watch);
             socket.onClose(rooms::unwatch);
@@ -39,6 +42,7 @@ public class ChessServer {
         addError(config, JsonParseException.class, 400);
         addError(config, IllegalArgumentException.class, 400);
         addError(config, NotYourTurnException.class, 403);
+        addError(config, NotAPlayerException.class, 403);
         addError(config, RoomNotFoundException.class, 404);
         addError(config, RoomFullException.class, 409);
         addError(config, IllegalStateException.class, 409);

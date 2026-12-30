@@ -26,6 +26,9 @@ import java.time.Clock;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import software.ulpgc.chess.architecture.usecases.OfferDraw;
+import software.ulpgc.chess.architecture.usecases.Resign;
+
 class ChessServerTest {
     private final HttpClient client = HttpClient.newHttpClient();
     private Javalin server;
@@ -38,6 +41,8 @@ class ChessServerTest {
                 new CreateRoom(rooms, () -> "K7Q2", Clock.systemUTC()),
                 new JoinRoom(rooms, notifier),
                 new MakeMove(rooms, notifier),
+                new Resign(rooms, notifier),
+                new OfferDraw(rooms, notifier),
                 new GetRoom(rooms),
                 new ListWaitingRooms(rooms),
                 notifier
@@ -134,6 +139,18 @@ class ChessServerTest {
         assertEquals("[\"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR\","
                 + "\"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR\"]", get("/rooms/K7Q2/positions").body());
         assertEquals(404, get("/rooms/ZZZZ/positions").statusCode());
+    }
+
+    @Test
+    void a_player_can_resign_but_an_outsider_cannot() throws Exception {
+        post("/rooms", "{\"player\":\"ana\"}");
+        post("/rooms/K7Q2/join", "{\"player\":\"bob\"}");
+        assertEquals(403, post("/rooms/K7Q2/resign", "{\"player\":\"carla\"}").statusCode());
+
+        String room = post("/rooms/K7Q2/resign", "{\"player\":\"bob\"}").body();
+
+        assertTrue(room.contains("\"situation\":\"RESIGNATION\",\"winner\":\"ana\""), room);
+        assertEquals(409, post("/rooms/K7Q2/draw", "{\"player\":\"ana\"}").statusCode());
     }
 
     private BlockingQueue<String> watch(String code) {

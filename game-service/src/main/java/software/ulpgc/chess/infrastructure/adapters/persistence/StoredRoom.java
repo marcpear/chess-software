@@ -10,7 +10,8 @@ import software.ulpgc.chess.architecture.model.Room;
 import java.time.Instant;
 import java.util.List;
 
-record StoredRoom(String code, String white, String black, String createdAt, List<StoredMove> moves) {
+record StoredRoom(String code, String white, String black, String createdAt, List<StoredMove> moves,
+                  String resigned, String drawOffer, boolean drawAgreed) {
 
     record StoredMove(String from, String to, String promotion) {
         static StoredMove of(Move move) {
@@ -27,7 +28,10 @@ record StoredRoom(String code, String white, String black, String createdAt, Lis
                 room.createdAt().toString(),
                 room.game().moves().stream()
                         .map(StoredMove::of)
-                        .toList()
+                        .toList(),
+                room.resigned().map(Player::name).orElse(null),
+                room.drawOffer().map(Player::name).orElse(null),
+                room.isDrawAgreed()
         );
     }
 
@@ -36,6 +40,9 @@ record StoredRoom(String code, String white, String black, String createdAt, Lis
         for (StoredMove move : moves) game.add(Move.of(move.from(), move.to(), move.promotion()));
         Room room = new Room(code, new Player(white), game, Instant.parse(createdAt));
         if (black != null) room.join(new Player(black));
+        if (drawOffer != null) room.offerDraw(new Player(drawOffer));
+        if (drawAgreed) room.offerDraw(room.opponentOf(new Player(drawOffer)));
+        if (resigned != null) room.resign(new Player(resigned));
         return room;
     }
 }

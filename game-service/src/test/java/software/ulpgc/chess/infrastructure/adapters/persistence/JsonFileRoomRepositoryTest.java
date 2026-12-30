@@ -95,6 +95,27 @@ class JsonFileRoomRepositoryTest {
         assertEquals(game.position(), afterRestart().findByCode("PROM1").orElseThrow().game().position());
     }
 
+    @Test
+    void the_way_a_game_ended_survives_a_restart() {
+        JsonFileRoomRepository rooms = new JsonFileRoomRepository(folder);
+        Room resigned = startedRoom("RES1");
+        resigned.resign(bob);
+        rooms.save(resigned);
+        Room agreed = startedRoom("DRAW1");
+        agreed.offerDraw(bob);
+        agreed.offerDraw(ana);
+        rooms.save(agreed);
+
+        assertEquals(bob, afterRestart().findByCode("RES1").orElseThrow().resigned().orElseThrow());
+        assertTrue(afterRestart().findByCode("DRAW1").orElseThrow().isDrawAgreed());
+    }
+
+    private Room startedRoom(String code) {
+        Room room = new Room(code, ana, new Game(), TEN);
+        room.join(bob);
+        return room;
+    }
+
     private JsonFileRoomRepository afterRestart() {
         return new JsonFileRoomRepository(folder);
     }
