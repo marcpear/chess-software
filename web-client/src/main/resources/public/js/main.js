@@ -9,11 +9,12 @@ import {onSquareClick} from "./ui/boardView.js";
 import {onLobbySubmit} from "./ui/lobbyView.js";
 import {onReplayControls, renderReplay} from "./ui/replayView.js";
 import {renderRoom} from "./ui/roomView.js";
+import {choosePromotion} from "./ui/promotionView.js";
 
 const useMock = new URLSearchParams(window.location.search).has("mock");
 const service = useMock ? new MockChessService() : new HttpChessService(BACKEND_URL);
 const watcher = useMock ? service : new WebSocketRoomWatcher(BACKEND_URL);
-const session = new GameSession(service);
+const session = new GameSession(service, () => choosePromotion(document.querySelector("#promotion")));
 let stopWatching;
 let replay;
 

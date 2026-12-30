@@ -2,12 +2,14 @@ import {isWhite, squaresFrom} from "../domain/board.js";
 
 export class GameSession {
     #service;
+    #choosePromotion;
     #player;
     #room;
     #selected;
 
-    constructor(service) {
+    constructor(service, choosePromotion) {
         this.#service = service;
+        this.#choosePromotion = choosePromotion;
     }
 
     async create(player) {
@@ -40,8 +42,7 @@ export class GameSession {
         this.#selected = undefined;
         if (from === name) return;
         if (this.#isMyPiece(name)) this.#selected = name;
-        else if (from) this.#room = await this.#service.makeMove(this.#room.code, this.#player, from, name);
-    }
+        else if (from) await this.#move(from, name);    }
 
     get player() {
         return this.#player;
@@ -67,8 +68,23 @@ export class GameSession {
         return ["CHECKMATE", "STALEMATE"].includes(this.#room.situation);
     }
 
+    async #move(from, to) {
+        const promotion = this.#isPromotion(from, to) ? await this.#choosePromotion() : undefined;
+        if (promotion === "") return;
+        this.#room = await this.#service.makeMove(this.#room.code, this.#player, from, to, promotion);
+    }
+
+    #isPromotion(from, to) {
+        const [rankBeforeLast, lastRank] = this.playsBlack ? ["2", "1"] : ["7", "8"];
+        return this.#pieceAt(from).toLowerCase() === "p" && from[1] === rankBeforeLast && to[1] === lastRank;
+    }
+
+    #pieceAt(name) {
+        return squaresFrom(this.#room.board).find(square => square.name === name).piece;
+    }
+
     #isMyPiece(name) {
-        const {piece} = squaresFrom(this.#room.board).find(square => square.name === name);
+        const piece = this.#pieceAt(name);
         return piece !== null && isWhite(piece) !== this.playsBlack;
     }
 

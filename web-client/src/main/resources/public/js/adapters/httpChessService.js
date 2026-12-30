@@ -31,8 +31,8 @@ export class HttpChessService {
         return this.#send("GET", `/rooms/${encodeURIComponent(code)}/positions`);
     }
 
-    makeMove(code, player, from, to) {
-        return this.#send("POST", `/rooms/${encodeURIComponent(code)}/moves`, {player, from, to});
+    makeMove(code, player, from, to, promotion) {
+        return this.#send("POST", `/rooms/${encodeURIComponent(code)}/moves`, {player, from, to, promotion});
     }
 
     async #send(method, path, body) {

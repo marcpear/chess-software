@@ -8,6 +8,15 @@
     <script type="module" src="js/main.js"></script>
 </head>
 <body>
+<dialog id="promotion" aria-label="Elegir pieza">
+    <form method="dialog" class="card">
+        <h2>Tu peón se convierte en…</h2>
+        <button value="q">♛ Dama</button>
+        <button value="r" class="secondary">♜ Torre</button>
+        <button value="b" class="secondary">♝ Alfil</button>
+        <button value="n" class="secondary">♞ Caballo</button>
+    </form>
+</dialog>
 <main>
     <h1>Salas de ajedrez</h1>
     <p id="error" class="error" role="alert"></p>

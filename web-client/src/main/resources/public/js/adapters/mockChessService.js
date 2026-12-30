@@ -22,17 +22,17 @@ export class MockChessService {
     async getPositions(code) {
         const boards = [STARTING_BOARD];
         for (const move of (await this.getRoom(code)).moves)
-            boards.push(movePiece(boards.at(-1), move.slice(0, 2), move.slice(2)));
+            boards.push(movePiece(boards.at(-1), move.slice(0, 2), move.slice(2, 4), move[4]));
         return boards;
     }
 
-    async makeMove(code, player, from, to) {
+    async makeMove(code, player, from, to, promotion = "") {
         const room = await this.getRoom(code);
         return this.#save({
             ...room,
             turn: player === room.white ? room.black : room.white,
-            board: movePiece(room.board, from, to),
-            moves: [...room.moves, from + to]
+            board: movePiece(room.board, from, to, promotion),
+            moves: [...room.moves, from + to + promotion]
         });
     }
 
@@ -46,13 +46,18 @@ export class MockChessService {
     }
 }
 
-function movePiece(board, from, to) {
+function movePiece(board, from, to, promotion) {
     const ranks = board.replace(/\d/g, empty => ".".repeat(empty)).split("/").map(rank => [...rank]);
     const [fromRank, fromFile] = positionOf(from);
     const [toRank, toFile] = positionOf(to);
-    ranks[toRank][toFile] = ranks[fromRank][fromFile];
+    const piece = ranks[fromRank][fromFile];
+    ranks[toRank][toFile] = promotion ? promoted(piece, promotion) : piece;
     ranks[fromRank][fromFile] = ".";
     return ranks.map(rank => rank.join("")).join("/").replace(/\.+/g, empty => empty.length);
+}
+
+function promoted(pawn, promotion) {
+    return pawn === "P" ? promotion.toUpperCase() : promotion;
 }
 
 function positionOf(square) {

@@ -13,7 +13,7 @@ export function onSquareClick(container, action) {
 export function renderBoard(container, squares, {selected, lastMove}) {
     container.replaceChildren(...squares.map(squareElement));
     container.querySelector(`[data-square="${selected}"]`)?.classList.add("selected");
-    for (const name of [lastMove.slice(0, 2), lastMove.slice(2)])
+    for (const name of [lastMove.slice(0, 2), lastMove.slice(2, 4)])
         container.querySelector(`[data-square="${name}"]`)?.classList.add("last-move");
 }
 
