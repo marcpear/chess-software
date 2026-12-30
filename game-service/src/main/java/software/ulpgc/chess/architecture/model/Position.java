@@ -4,6 +4,7 @@ import software.ulpgc.chess.architecture.model.board.Color;
 import software.ulpgc.chess.architecture.model.board.Piece;
 import software.ulpgc.chess.architecture.model.board.Square;
 
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -13,7 +14,8 @@ public record Position(Board board, State state) {
     }
 
     public Position next(Move move) {
-        return new Position(boardAfter(move), new State(state.side().opposite(), castlingRightsAfter(move)));
+        return new Position(boardAfter(move), new State(
+                state.side().opposite(), castlingRightsAfter(move), passedSquareOf(move)));
     }
 
     public boolean canCastleKingSide() {
@@ -34,6 +36,7 @@ public record Position(Board board, State state) {
         Board next = board.next(move.from(), move.to());
         if (isCastling(move)) return withRookCastled(next, move);
         if (isPromotion(move)) return next.with(move.to(), Piece.of(state.side(), 'q'));
+        if (isEnPassant(move)) return next.without(Square.at(move.to().fileIndex(), move.from().rankIndex()));
         return next;
     }
 
@@ -42,7 +45,20 @@ public record Position(Board board, State state) {
     }
 
     private boolean isPromotion(Move move) {
-        return board.pieceAt(move.from()).filter(Piece::isPawn).isPresent() && move.to().isLastRank();
+        return isPawnMove(move) && move.to().isLastRank();
+    }
+
+    private boolean isEnPassant(Move move) {
+        return isPawnMove(move) && state.enPassant().filter(move.to()::equals).isPresent();
+    }
+
+    private boolean isPawnMove(Move move) {
+        return board.pieceAt(move.from()).filter(Piece::isPawn).isPresent();
+    }
+
+    private Optional<Square> passedSquareOf(Move move) {
+        if (!isPawnMove(move) || move.rankDifference() != 2) return Optional.empty();
+        return Optional.of(move.from().towards(move.to()));
     }
 
     private static Board withRookCastled(Board board, Move move) {
