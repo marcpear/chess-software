@@ -1,15 +1,12 @@
-export function onLobbySubmit(form, {create, join}) {
-    const {player, code, join: joinButton} = form.elements;
+export function onLobbySubmit(lobby, {create, join, replay}) {
+    onSubmit(lobby.querySelector("#create-form"), ({player}) => create(player.trim()));
+    onSubmit(lobby.querySelector("#join-form"), ({player, code}) => join(code, player.trim()));
+    onSubmit(lobby.querySelector("#replay-form"), ({code}) => replay(code));
+}
 
+function onSubmit(form, action) {
     form.addEventListener("submit", event => {
         event.preventDefault();
-        if (event.submitter === joinButton) join(code.value, player.value.trim());
-        else create(player.value.trim());
-    });
-
-    code.addEventListener("keydown", event => {
-        if (event.key !== "Enter") return;
-        event.preventDefault();
-        form.requestSubmit(joinButton);
+        action(Object.fromEntries(new FormData(form)));
     });
 }

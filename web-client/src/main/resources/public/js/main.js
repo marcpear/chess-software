@@ -3,9 +3,11 @@ import {MockChessService} from "./adapters/mockChessService.js";
 import {savedSession} from "./adapters/savedSession.js";
 import {WebSocketRoomWatcher} from "./adapters/webSocketRoomWatcher.js";
 import {GameSession} from "./application/gameSession.js";
+import {Replay} from "./application/replay.js";
 import {BACKEND_URL} from "./config.js";
 import {onSquareClick} from "./ui/boardView.js";
 import {onLobbySubmit} from "./ui/lobbyView.js";
+import {onReplayControls, renderReplay} from "./ui/replayView.js";
 import {renderRoom} from "./ui/roomView.js";
 
 const useMock = new URLSearchParams(window.location.search).has("mock");
@@ -13,17 +15,26 @@ const service = useMock ? new MockChessService() : new HttpChessService(BACKEND_
 const watcher = useMock ? service : new WebSocketRoomWatcher(BACKEND_URL);
 const session = new GameSession(service);
 let stopWatching;
+let replay;
 
 const lobby = document.querySelector("#lobby");
 const room = document.querySelector("#room");
+const replaySection = document.querySelector("#replay");
 const error = document.querySelector("#error");
 
 onLobbySubmit(lobby, {
     create: player => run(() => enter(session.create(player))),
-    join: (code, player) => run(() => enter(session.join(code, player)))
+    join: (code, player) => run(() => enter(session.join(code, player))),
+    replay: code => run(() => openReplay(code))
 });
 onSquareClick(document.querySelector("#board"), square => run(() => session.clickSquare(square)));
 document.querySelector("#refresh").addEventListener("click", () => run(() => session.refresh()));
+document.querySelector("#replay-room").addEventListener("click", () => run(() => openReplay(session.room.code)));
+onReplayControls(replaySection, {
+    goTo: step => run(() => replay.goTo(step)),
+    move: steps => run(() => replay.goTo(replay.step + steps)),
+    close: () => run(() => replay = undefined)
+});
 document.querySelector("#leave").addEventListener("click", () => run(leave));
 
 const saved = savedSession.load();
@@ -36,6 +47,10 @@ async function enter(entering) {
         session.update(changedRoom);
         render();
     });
+}
+
+async function openReplay(code) {
+    replay = await Replay.load(service, code);
 }
 
 function leave() {
@@ -56,7 +71,9 @@ async function run(useCase) {
 
 function render() {
     const isInRoom = session.room !== undefined;
-    lobby.hidden = isInRoom;
-    room.hidden = !isInRoom;
-    if (isInRoom) renderRoom(room, session);
+    lobby.hidden = isInRoom || replay !== undefined;
+    room.hidden = !isInRoom || replay !== undefined;
+    replaySection.hidden = replay === undefined;
+    if (replay) renderReplay(replaySection, replay);
+    else if (isInRoom) renderRoom(room, session);
 }

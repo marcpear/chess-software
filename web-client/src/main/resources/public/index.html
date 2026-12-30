@@ -12,22 +12,55 @@
     <h1>Salas de ajedrez</h1>
     <p id="error" class="error" role="alert"></p>
 
-    <form id="lobby" class="panel">
-        <label>Tu nombre <input name="player" required maxlength="20" autocomplete="off"></label>
-        <button name="create">Crear sala</button>
-        <label>Código de la sala <input name="code" maxlength="10" autocomplete="off"></label>
-        <button name="join">Unirse</button>
-    </form>
+    <section id="lobby" class="lobby">
+        <form id="create-form" class="card">
+            <h2>Crear una partida</h2>
+            <p>Juegas con blancas. Recibirás un código para tu rival.</p>
+            <label>Tu nombre <input name="player" required maxlength="20" autocomplete="off"></label>
+            <button>Crear sala</button>
+        </form>
 
-    <section id="room" hidden>
-        <div class="panel">
-            <p>Sala <strong id="code" class="code"></strong></p>
-            <p id="players"></p>
-            <p id="status"></p>
-            <button id="refresh" type="button">Actualizar</button>
-            <button id="leave" type="button">Salir</button>
-        </div>
+        <form id="join-form" class="card">
+            <h2>Unirse a una partida</h2>
+            <p>Juegas con negras. Pide el código a quien creó la sala.</p>
+            <label>Tu nombre <input name="player" required maxlength="20" autocomplete="off"></label>
+            <label>Código de la sala <input name="code" class="code" required maxlength="10" autocomplete="off"></label>
+            <button>Unirse</button>
+        </form>
+
+        <form id="replay-form" class="card">
+            <h2>Ver la repetición de una partida</h2>
+            <label>Código de la sala <input name="code" class="code" required maxlength="10" autocomplete="off"></label>
+            <button class="secondary">Ver repetición</button>
+        </form>
+    </section>
+
+    <section id="room" class="game" hidden>
         <div id="board" class="board"></div>
+        <div class="card">
+            <p>Sala <strong id="code" class="code"></strong></p>
+            <p id="status" class="status" role="status"></p>
+            <p id="players"></p>
+            <button id="replay-room" type="button" class="secondary">Ver repetición</button>
+            <button id="refresh" type="button" class="secondary">Actualizar</button>
+            <button id="leave" type="button" class="secondary">Salir</button>
+        </div>
+    </section>
+
+    <section id="replay" class="game" hidden>
+        <div id="replay-board" class="board"></div>
+        <div class="card">
+            <p>Repetición</p>
+            <p id="replay-result" class="status"></p>
+            <p id="replay-players"></p>
+            <p id="replay-move"></p>
+            <div class="timeline">
+                <button id="replay-previous" type="button" aria-label="Jugada anterior">◀</button>
+                <input id="replay-step" type="range" min="0" aria-label="Jugada">
+                <button id="replay-next" type="button" aria-label="Jugada siguiente">▶</button>
+            </div>
+            <button id="replay-close" type="button" class="secondary">Cerrar repetición</button>
+        </div>
     </section>
 </main>
 </body>
