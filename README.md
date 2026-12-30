@@ -35,6 +35,8 @@ En Linux o macOS se usa `sh mvnw compile exec:java`.
 2. En la segunda, escribe otro nombre y el código, y pulsa **Unirse**.
 3. Para mover, haz clic en la pieza y después en la casilla de destino.
 
+Cada jugador tiene 10 minutos para toda la partida.
+
 Cada aplicación se para con `Ctrl+C`.
 
 ### Configuración
@@ -76,9 +78,9 @@ El frontend usa JavaScript sin librerías. Node.js solo hace falta para ejecutar
 
 ![Formularios para crear una sala, unirse y ver una repetición](docs/images/sala.png)
 
-**El tablero en juego, con el código de la sala**
+**El tablero en juego, con el código de la sala y los relojes**
 
-![Partida en juego entre Pepe y Pedro](docs/images/tablero.png)
+![Partida en juego entre Paco y José](docs/images/tablero.png)
 
 **La repetición de una partida guardada**
 
@@ -130,6 +132,7 @@ flowchart LR
 | Decidir si una jugada es legal | | Sí |
 | Saber de quién es el turno y quién ha ganado | Lo muestra | Lo decide |
 | Saber quién está conectado | Lo muestra | Lo decide |
+| Controlar el tiempo | Muestra la cuenta atrás | Lo decide |
 | Guardar las partidas | | Sí |
 
 El frontend nunca accede a los archivos de las partidas: todo pasa por el backend.
@@ -170,7 +173,7 @@ El código está en `game-service/src/main/java/software/ulpgc/chess`:
 
 | Paquete | Contenido | Clases principales |
 |---|---|---|
-| `architecture/model` | Los conceptos del juego | `Room`, `Player`, `Game`, `Move`, `Position`, `Board` |
+| `architecture/model` | Los conceptos del juego | `Room`, `Player`, `Game`, `GameClock`, `Move`, `Position`, `Board` |
 | `architecture/domain` | Las reglas | `MoveValidator`, `Rule`, `Referee`, `DrawDetector` |
 | `architecture/usecases` | Lo que se puede hacer | `CreateRoom`, `JoinRoom`, `MakeMove`, `Resign`, `OfferDraw`, `GetRoom`, `ListWaitingRooms` |
 | `architecture/ports` | Lo que la aplicación necesita de fuera | `RoomRepository`, `RoomNotifier`, `RoomCodeGenerator` |
@@ -180,6 +183,7 @@ El código está en `game-service/src/main/java/software/ulpgc/chess`:
 - **`architecture` no depende de `infrastructure`**: no conoce HTTP, JSON ni archivos.
 - **Los puertos de entrada son los propios casos de uso.** No tienen una interfaz aparte porque solo existiría una implementación de cada uno.
 - **Cambiar de tecnología es escribir otro adaptador.** Para usar una base de datos SQL bastaría con otra clase que implemente `RoomRepository` y cambiar una línea de `Main`. Los tests ya sustituyen los archivos por `InMemoryRoomRepository`.
+- **La hora se recibe desde fuera**, con un `java.time.Clock`. Así los tests comprueban que se agotan los 10 minutos sin tener que esperarlos.
 - **Quién está conectado solo lo sabe el adaptador WebSocket.** No forma parte de la partida, así que no está en el modelo ni se guarda.
 
 ## Arquitectura hexagonal del frontend
@@ -188,7 +192,7 @@ El código está en `game-service/src/main/java/software/ulpgc/chess`:
 flowchart TB
     entrada["Adaptador de entrada (interfaz)<br/>main.js y ui/"]
     casos["Casos de uso<br/>GameSession, Replay"]
-    dominio["Dominio<br/>board.js, situation.js"]
+    dominio["Dominio<br/>board.js, situation.js, clock.js"]
     puerto["Puerto de servicio<br/>createRoom, joinRoom, makeMove..."]
     salida["Adaptadores de comunicación<br/>HttpChessService, MockChessService"]
 
@@ -204,7 +208,7 @@ El código está en `web-client/src/main/resources/public/js`:
 |---|---|
 | `ui` | Pintar la página y recoger los clics |
 | `application` | Casos de uso: `gameSession.js` (jugar) y `replay.js` (repetición) |
-| `domain` | Leer el tablero e interpretar el final de la partida |
+| `domain` | Leer el tablero, interpretar el final de la partida y dar formato al tiempo |
 | `adapters` | Comunicación (`httpChessService.js`, `webSocketRoomWatcher.js`), doble de prueba (`mockChessService.js`) y sesión guardada (`savedSession.js`) |
 | `main.js` | Crea los objetos y los conecta |
 
@@ -217,8 +221,9 @@ El código está en `web-client/src/main/resources/public/js`:
 | Concepto | Datos |
 |---|---|
 | **Usuario** (`Player`) | Nombre |
-| **Sala** (`Room`) | Código, jugador con blancas, jugador con negras, partida, fecha de creación, quién ha abandonado y tablas ofrecidas o aceptadas |
+| **Sala** (`Room`) | Código, jugador con blancas, jugador con negras, partida, fecha de creación, quién ha abandonado, tablas ofrecidas o aceptadas y reloj |
 | **Partida** (`Game`) | Lista de jugadas |
+| **Reloj** (`GameClock`) | Hora de inicio y hora de cada jugada |
 | **Movimiento** (`Move`) | Casilla de origen, casilla de destino y pieza elegida al coronar |
 
 ### Persistencia
@@ -235,11 +240,13 @@ Cada sala se guarda en un archivo JSON dentro de `DATA_DIR`, por ejemplo `games/
     { "from": "e2", "to": "e4" }
   ],
   "resigned": "bob",
-  "drawAgreed": false
+  "drawAgreed": false,
+  "clock": ["2026-12-30T14:11:20Z", "2026-12-30T14:11:35Z"]
 }
 ```
 
 - **Solo se guarda lo que no se puede calcular.** El tablero, el turno y el jaque mate salen de las jugadas, así que no pueden contradecirse con ellas. Un abandono o un acuerdo no se ven en el tablero, y por eso sí se guardan.
+- **Del reloj se guardan las horas, no el tiempo restante**: la de inicio y la de cada jugada. Al consultar la sala se calcula cuánto le queda a cada uno, así que una partida abandonada termina por tiempo sin necesidad de un proceso que la vigile.
 - **Por qué archivos y no una base de datos SQL:** cada sala se guarda y se lee entera por su código. Un archivo por sala es suficiente, no obliga a instalar nada y se puede leer a simple vista.
 - **Se guarda después de cada cambio**, así que las partidas sobreviven a un reinicio del backend.
 - **La carpeta `games` no se sube al repositorio.**
@@ -254,6 +261,7 @@ El backend valida todas las jugadas:
 - Jaque, jaque mate y rey ahogado.
 - Tablas por repetición, por 50 jugadas sin capturas ni avances de peón, por falta de piezas y de mutuo acuerdo.
 - Abandono.
+- Derrota al agotar los 10 minutos.
 
 ## Verificación
 
@@ -261,8 +269,8 @@ El backend valida todas las jugadas:
 
 | Qué | Comando | Resultado |
 |---|---|---|
-| Backend | `.\mvnw.cmd test`, desde `game-service` | 103 tests correctos |
-| Frontend | `node --test "src/test/js/*.test.mjs"`, desde `web-client` (con Node.js 24) | 35 tests correctos |
+| Backend | `.\mvnw.cmd test`, desde `game-service` | 109 tests correctos |
+| Frontend | `node --test "src/test/js/*.test.mjs"`, desde `web-client` (con Node.js 24) | 39 tests correctos |
 
 | Qué se comprueba | Test |
 |---|---|
@@ -270,6 +278,7 @@ El backend valida todas las jugadas:
 | Los avisos por WebSocket, también al conectarse y desconectarse | `ChessServerTest` |
 | Las partidas se conservan tras un reinicio | `JsonFileRoomRepositoryTest` |
 | Las reglas del ajedrez | `MoveValidatorTest`, `KingSafetyTest`, `EnPassantTest`, `PromotionTest`, `RefereeTest`, `DrawTest` |
+| El reloj y la derrota por tiempo | `GameClockTest`, `EndGameTest`, `clock.test.mjs` |
 | El frontend vuelve a conectarse si se corta la conexión | `webSocketRoomWatcher.test.mjs` |
 | El servicio se puede sustituir por un doble de prueba | `chessServicePort.test.mjs` |
 
@@ -279,7 +288,9 @@ El backend valida todas las jugadas:
 |---|---|
 | Crear una sala y unirse desde otra pestaña | La primera pestaña muestra al rival sin recargar |
 | Mover en una pestaña | La jugada aparece en la otra |
-| Cerrar la pestaña de un jugador | El rival ve «Pedro no está conectado» |
+| Mover con el reloj en marcha | Se para el propio reloj y empieza a correr el del rival |
+| Dejar que se agote el tiempo | «Tiempo agotado» y el nombre del ganador en las dos pestañas |
+| Cerrar la pestaña de un jugador | El rival ve que no está conectado |
 | Intentar una jugada ilegal | «Esa jugada no está permitida» |
 | Unirse con un código que no existe | «Esa sala no existe» |
 | Unirse a una sala con dos jugadores | «La sala está llena o la partida ya ha terminado» |
@@ -300,7 +311,7 @@ El backend valida todas las jugadas:
 
 - **Usuarios:** no hay contraseñas. Quien conozca el código de una sala y el nombre de un jugador puede actuar en su lugar.
 - **Reglas:** las tablas por repetición y por 50 jugadas se aplican solas. En el reglamento, un jugador tiene que reclamarlas.
-- **Tiempo:** no hay reloj, y una partida abandonada sin pulsar **Abandonar** queda abierta.
+- **Tiempo:** son siempre 10 minutos por jugador, sin poder elegirlo. Quien agota su tiempo pierde, aunque en el reglamento serían tablas si al rival no le quedan piezas para dar mate. Las partidas guardadas antes de añadir el reloj no lo tienen.
 - **Desconexiones:** si se cierra la pestaña, el rival lo ve al momento. Si se corta la red de golpe, el aviso puede tardar. Quien cierra la pestaña no puede volver a entrar en su partida desde una nueva.
 - **Salas disponibles:** el backend ofrece la lista de salas en espera, pero la web todavía no la muestra. Hay que conocer el código.
 - **Concurrencia:** el backend atiende las peticiones de una en una para que dos jugadas no se pisen. Es suficiente para pocas partidas, pero solo funciona con un único servidor.

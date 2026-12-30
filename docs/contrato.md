@@ -52,7 +52,8 @@ Es la respuesta de casi todas las rutas y también el mensaje del WebSocket:
   "board": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR",
   "moves": ["e2e4"],
   "createdAt": "2026-12-30T14:10:55Z",
-  "connected": ["ana", "bob"]
+  "connected": ["ana", "bob"],
+  "clock": {"white": 585000, "black": 600000}
 }
 ```
 
@@ -69,8 +70,14 @@ Es la respuesta de casi todas las rutas y también el mensaje del WebSocket:
 | `moves` | Jugadas en orden: origen, destino y pieza de coronación si la hay (`a7b8n`) |
 | `createdAt` | Fecha de creación en UTC (ISO 8601) |
 | `connected` | Nombres de quienes están conectados ahora por WebSocket |
+| `clock` | Milisegundos que le quedan a cada color en el momento de la respuesta |
 
-`black`, `winner` y `drawOffer` **no aparecen** mientras no tengan valor.
+`black`, `winner`, `drawOffer` y `clock` **no aparecen** mientras no tengan valor.
+
+### El reloj
+
+- Cada jugador tiene **10 minutos** para toda la partida. El reloj empieza cuando se une el rival y solo corre el del jugador que tiene el turno.
+- El frontend descuenta el tiempo en pantalla a partir de `clock`. Al llegar a cero consulta la sala, porque **quien decide que el tiempo se ha agotado es el backend**.
 
 ### Valores de `situation`
 
@@ -80,6 +87,7 @@ Es la respuesta de casi todas las rutas y también el mensaje del WebSocket:
 | `CHECK` | Jaque al jugador que tiene el turno | No |
 | `CHECKMATE` | Jaque mate | Sí, con `winner` |
 | `RESIGNATION` | Un jugador ha abandonado | Sí, con `winner` |
+| `TIMEOUT` | Al jugador que tiene el turno se le ha agotado el tiempo | Sí, con `winner` |
 | `STALEMATE` | Tablas por rey ahogado | Sí |
 | `INSUFFICIENT_MATERIAL` | Tablas por falta de piezas | Sí |
 | `REPETITION` | Tablas por repetir tres veces la posición | Sí |
@@ -135,6 +143,7 @@ El frontend elige el mensaje que ve el usuario según el código HTTP, no según
 | Si se corta la conexión | El frontend vuelve a conectarse a los 2 segundos y recibe la sala actual |
 
 - Hay un solo tipo de mensaje: **la sala completa**, con el mismo formato que en HTTP. Por eso, quien se pierde un aviso se pone al día con el siguiente.
+- Cuando se agota el tiempo no se envía ningún aviso: cada navegador lo descubre al llegar su cuenta a cero.
 - El canal va solo del servidor al navegador. Las jugadas se envían siempre por HTTP.
 
 ## Ejemplo de una partida
@@ -153,7 +162,7 @@ El frontend elige el mensaje que ve el usuario según el código HTTP, no según
 |---|---|---|
 | Rutas y errores | `ChessServer` | `httpChessService.js` |
 | Cuerpos de las peticiones | `RoomController` | `httpChessService.js` |
-| Formato de la sala | `RoomResponse` | `roomView.js` |
+| Formato de la sala | `RoomResponse` | `roomView.js`, `clockView.js` |
 | WebSocket | `WebSocketRoomNotifier` | `webSocketRoomWatcher.js` |
 
 `ChessServerTest` comprueba el contrato en el backend.
