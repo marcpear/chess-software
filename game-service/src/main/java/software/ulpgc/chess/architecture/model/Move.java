@@ -1,8 +1,20 @@
 package software.ulpgc.chess.architecture.model;
+import java.util.Optional;
 
 import software.ulpgc.chess.architecture.model.board.Square;
 
-public record Move(Square from, Square to) {
+public record Move(Square from, Square to, Optional<Promotion> promotion) {
+    public Move(Square from, Square to) {
+        this(from, to, Optional.empty());
+    }
+
+    public static Move of(String from, String to, String promotion) {
+        return new Move(Square.at(from), Square.at(to), Optional.ofNullable(promotion).map(Promotion::of));
+    }
+
+    public String text() {
+        return from.value() + to.value() + promotion.map(Promotion::symbol).map(String::valueOf).orElse("");
+    }
     public int rankDifference() {
         return Math.abs(to().rankIndex() - from().rankIndex());
     }

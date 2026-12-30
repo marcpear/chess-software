@@ -13,6 +13,7 @@ public record Position(Board board, State state) {
         return new Position(Board.starting(), State.starting());
     }
 
+
     public Position next(Move move) {
         return new Position(boardAfter(move), new State(
                 state.side().opposite(), castlingRightsAfter(move), passedSquareOf(move)));
@@ -35,7 +36,7 @@ public record Position(Board board, State state) {
     private Board boardAfter(Move move) {
         Board next = board.next(move.from(), move.to());
         if (isCastling(move)) return withRookCastled(next, move);
-        if (isPromotion(move)) return next.with(move.to(), Piece.of(state.side(), 'q'));
+        if (isPromotion(move)) return next.with(move.to(), Piece.of(state.side(), promotionOf(move).symbol()));
         if (isEnPassant(move)) return next.without(Square.at(move.to().fileIndex(), move.from().rankIndex()));
         return next;
     }
@@ -44,12 +45,15 @@ public record Position(Board board, State state) {
         return board.pieceAt(move.from()).filter(Piece::isKing).isPresent() && move.fileDifference() == 2;
     }
 
-    private boolean isPromotion(Move move) {
+    public boolean isPromotion(Move move) {
         return isPawnMove(move) && move.to().isLastRank();
     }
 
     private boolean isEnPassant(Move move) {
         return isPawnMove(move) && state.enPassant().filter(move.to()::equals).isPresent();
+    }
+    private static Promotion promotionOf(Move move) {
+        return move.promotion().orElse(Promotion.QUEEN);
     }
 
     private boolean isPawnMove(Move move) {
