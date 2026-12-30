@@ -15,11 +15,17 @@ test("after a checkmate the winner is the player who is not on turn", () => {
 });
 
 test("nobody is on turn once the game is over", async () => {
-    for (const situation of ["CHECKMATE", "STALEMATE"]) {
+    for (const situation of ["CHECKMATE", "STALEMATE", "INSUFFICIENT_MATERIAL", "REPETITION", "FIFTY_MOVES"]) {
         const session = new GameSession({getRoom: async () => ({...room, situation})});
 
         await session.resume("K7Q2", "ana");
 
         assert.equal(session.isMyTurn, false, situation);
     }
+
+});
+
+test("a draw explains its reason", () => {
+    assert.equal(statusText({...room, situation: "STALEMATE"}, false), "Tablas: rey ahogado");
+    assert.match(statusText({...room, situation: "REPETITION"}, false), /^Tablas: .*repetido/);
 });

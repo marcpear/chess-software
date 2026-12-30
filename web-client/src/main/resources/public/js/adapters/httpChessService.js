@@ -2,7 +2,7 @@ const ERRORS = {
     400: "Datos incorrectos: revisa tu nombre y el código (no puedes unirte a tu propia sala)",
     403: "No es tu turno",
     404: "Esa sala no existe",
-    409: "La sala está llena",
+    409: "La sala está llena o la partida ya ha terminado",
     422: "Esa jugada no está permitida"
 };
 

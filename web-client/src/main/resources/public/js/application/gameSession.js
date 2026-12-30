@@ -1,4 +1,5 @@
 import {isWhite, squaresFrom} from "../domain/board.js";
+import {isOver} from "../domain/situation.js";
 
 export class GameSession {
     #service;
@@ -61,11 +62,7 @@ export class GameSession {
     }
 
     get isMyTurn() {
-        return this.#room.status === "IN_PROGRESS" && !this.#isOver && this.#room.turn === this.#player;
-    }
-
-    get #isOver() {
-        return ["CHECKMATE", "STALEMATE"].includes(this.#room.situation);
+        return this.#room.status === "IN_PROGRESS" && !isOver(this.#room.situation) && this.#room.turn === this.#player;
     }
 
     async #move(from, to) {

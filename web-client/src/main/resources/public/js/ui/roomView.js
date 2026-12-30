@@ -1,5 +1,6 @@
 import {squaresFrom} from "../domain/board.js";
 import {renderBoard} from "./boardView.js";
+import {drawReason, isDraw} from "../domain/situation.js";
 
 export function renderRoom(container, {room, playsBlack, isMyTurn, selected}) {
     const show = (id, text) => container.querySelector(id).textContent = text;
@@ -17,7 +18,7 @@ export function renderRoom(container, {room, playsBlack, isMyTurn, selected}) {
 export function statusText(room, isMyTurn) {
     if (room.status === "WAITING") return "Esperando rival. Comparte el código de la sala.";
     if (room.situation === "CHECKMATE") return `Jaque mate. Gana ${room.turn === room.white ? room.black : room.white}`;
-    if (room.situation === "STALEMATE") return "Tablas: rey ahogado";
+    if (isDraw(room.situation)) return `Tablas: ${drawReason(room.situation)}`;
     const turn = isMyTurn ? "Te toca mover" : `Turno de ${room.turn}`;
     return room.situation === "CHECK" ? `¡Jaque! ${turn}` : turn;
 }
