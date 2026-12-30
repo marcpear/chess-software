@@ -45,6 +45,10 @@ public record Position(Board board, State state) {
         return board.pieceAt(move.from()).filter(Piece::isKing).isPresent() && move.fileDifference() == 2;
     }
 
+    public boolean isPawnMoveOrCapture(Move move) {
+        return isPawnMove(move) || board.pieceAt(move.to()).isPresent();
+    }
+
     public boolean isPromotion(Move move) {
         return isPawnMove(move) && move.to().isLastRank();
     }
@@ -62,7 +66,15 @@ public record Position(Board board, State state) {
 
     private Optional<Square> passedSquareOf(Move move) {
         if (!isPawnMove(move) || move.rankDifference() != 2) return Optional.empty();
-        return Optional.of(move.from().towards(move.to()));
+        return Optional.of(move.from().towards(move.to())).filter(square -> hasEnemyPawnBeside(move.to()));
+    }
+
+    private boolean hasEnemyPawnBeside(Square square) {
+        Piece enemyPawn = Piece.of(state.side().opposite(), 'p');
+        return board.pieces().entrySet().stream()
+                .filter(entry -> entry.getValue() == enemyPawn)
+                .map(entry -> new Move(entry.getKey(), square))
+                .anyMatch(move -> move.isHorizontal() && move.fileDifference() == 1);
     }
 
     private static Board withRookCastled(Board board, Move move) {

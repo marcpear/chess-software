@@ -55,6 +55,12 @@ public record Board(Map<Square, Piece> pieces) {
 		return Optional.ofNullable(pieces.get(square));
 	}
 
+	public Map<Square, Piece> piecesBesidesKings() {
+		Map<Square, Piece> pieces = new HashMap<>(this.pieces);
+		pieces.values().removeIf(Piece::isKing);
+		return pieces;
+	}
+
 	public Optional<Square> find(Piece piece) {
 		return pieces.entrySet().stream()
 				.filter(entry -> entry.getValue() == piece)
