@@ -26,6 +26,7 @@ public class ChessServer {
         config.routes.post("/rooms", rooms::create);
         config.routes.get("/rooms", rooms::listWaiting);
         config.routes.get("/rooms/{code}", rooms::get);
+        config.routes.get("/rooms/{code}/positions", rooms::positions);
         config.routes.post("/rooms/{code}/join", rooms::join);
         config.routes.post("/rooms/{code}/moves", rooms::move);
         config.routes.ws("/ws/rooms/{code}", socket -> {

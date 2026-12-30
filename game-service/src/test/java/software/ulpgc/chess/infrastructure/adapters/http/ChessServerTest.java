@@ -125,6 +125,16 @@ class ChessServerTest {
         post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"e2\",\"to\":\"e4\"}");
         assertTrue(next(messages).contains("\"moves\":[\"e2e4\"]"));
     }
+    @Test
+    void the_positions_of_a_game_can_be_replayed() throws Exception {
+        post("/rooms", "{\"player\":\"ana\"}");
+        post("/rooms/K7Q2/join", "{\"player\":\"bob\"}");
+        post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"e2\",\"to\":\"e4\"}");
+
+        assertEquals("[\"rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR\","
+                + "\"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR\"]", get("/rooms/K7Q2/positions").body());
+        assertEquals(404, get("/rooms/ZZZZ/positions").statusCode());
+    }
 
     private BlockingQueue<String> watch(String code) {
         BlockingQueue<String> messages = new LinkedBlockingQueue<>();

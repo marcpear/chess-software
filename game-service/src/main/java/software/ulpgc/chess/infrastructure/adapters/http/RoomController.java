@@ -9,6 +9,9 @@ import software.ulpgc.chess.architecture.usecases.ListWaitingRooms;
 import software.ulpgc.chess.architecture.usecases.MakeMove;
 import io.javalin.websocket.WsCloseContext;
 import io.javalin.websocket.WsConnectContext;
+import software.ulpgc.chess.architecture.model.Position;
+import java.util.ArrayList;
+import java.util.List;
 
 public class RoomController {
     private static final Gson GSON = new Gson();
@@ -49,6 +52,13 @@ public class RoomController {
 
     synchronized void get(Context context) {
         context.json(RoomResponse.of(getRoom.execute(context.pathParam("code"))));
+    }
+
+    synchronized void positions(Context context) {
+        List<String> boards = new ArrayList<>();
+        for (Position position : getRoom.execute(context.pathParam("code")).game())
+            boards.add(BoardFen.of(position.board()));
+        context.json(boards);
     }
 
     synchronized void listWaiting(Context context) {

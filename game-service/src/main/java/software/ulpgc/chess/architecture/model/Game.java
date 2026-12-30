@@ -27,7 +27,9 @@ public class Game implements Iterable<Position> {
 
     @Override
     public Iterator<Position> iterator() {
-        return null;
+        List<Position> positions = new ArrayList<>(List.of(Position.starting()));
+        for (Move move : moves) positions.add(positions.getLast().next(move));
+        return positions.iterator();
     }
 
     public List<Move> moves() {

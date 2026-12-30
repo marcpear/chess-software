@@ -12,6 +12,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.List;
+
 class GameTest {
 
     @Test
@@ -58,6 +61,18 @@ class GameTest {
 
         assertEquals(Optional.of(Piece.WhiteKnight), game.position().board().pieceAt(Square.at("f3")));
         assertEquals(Color.Black, game.position().state().side());
+    }
+
+    @Test
+    void a_game_can_be_walked_from_the_start_to_the_current_position() {
+        Game game = validatedGame().add(move("e2", "e4")).add(move("e7", "e5"));
+
+        List<Position> positions = new ArrayList<>();
+        for (Position position : game) positions.add(position);
+
+        assertEquals(3, positions.size());
+        assertEquals(Position.starting(), positions.getFirst());
+        assertEquals(game.position(), positions.getLast());
     }
 
     private static Game validatedGame() {
