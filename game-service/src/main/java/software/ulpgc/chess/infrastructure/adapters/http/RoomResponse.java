@@ -18,10 +18,11 @@ record RoomResponse(String code, String status, String white, String black, Stri
                 room.white().name(),
                 room.black().map(Player::name).orElse(null),
                 room.playerToMove().name(),
-                new Referee().situationOf(room.game().position()).name(),
+                new Referee().situationOf(room.game()).name(),
                 BoardFen.of(room.game().position().board()),
                 room.game().moves().stream().map(Move::text).toList(),
                 room.createdAt().toString()
         );
     }
+
 }

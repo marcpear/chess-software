@@ -110,7 +110,7 @@ class ChessServerTest {
         String room = post("/rooms/K7Q2/moves", "{\"player\":\"bob\",\"from\":\"d8\",\"to\":\"h4\"}").body();
 
         assertTrue(room.contains("\"situation\":\"CHECKMATE\""), room);
-        assertEquals(422, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"a2\",\"to\":\"a3\"}").statusCode());
+        assertEquals(409, post("/rooms/K7Q2/moves", "{\"player\":\"ana\",\"from\":\"a2\",\"to\":\"a3\"}").statusCode());
     }
 
     @Test

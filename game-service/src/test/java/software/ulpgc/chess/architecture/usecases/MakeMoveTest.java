@@ -58,6 +58,18 @@ class MakeMoveTest {
         assertEquals(List.of("K7Q2", "K7Q2"), notified.stream().map(Room::code).toList());
     }
 
+    @Test
+    void nobody_can_move_after_a_draw() {
+        for (int i = 0; i < 2; i++) {
+            makeMove.execute("K7Q2", "ana", move("g1", "f3"));
+            makeMove.execute("K7Q2", "bob", move("g8", "f6"));
+            makeMove.execute("K7Q2", "ana", move("f3", "g1"));
+            makeMove.execute("K7Q2", "bob", move("f6", "g8"));
+        }
+
+        assertThrows(IllegalStateException.class, () -> makeMove.execute("K7Q2", "ana", move("e2", "e4")));
+    }
+
     private static Move move(String from, String to) {
         return Move.of(from, to, null);
     }
