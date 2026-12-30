@@ -1,4 +1,4 @@
-export function choosePromotion(dialog) {
+export function ask(dialog) {
     dialog.returnValue = "";
     dialog.showModal();
     return new Promise(resolve =>

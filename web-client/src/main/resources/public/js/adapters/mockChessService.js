@@ -35,6 +35,17 @@ export class MockChessService {
             moves: [...room.moves, from + to + promotion]
         });
     }
+    async resign(code, player) {
+        const room = await this.getRoom(code);
+        const winner = player === room.white ? room.black : room.white;
+        return this.#save({...room, situation: "RESIGNATION", winner});
+    }
+
+    async offerDraw(code, player) {
+        const room = await this.getRoom(code);
+        const isAccepted = room.drawOffer && room.drawOffer !== player;
+        return this.#save(isAccepted ? {...room, situation: "AGREEMENT"} : {...room, drawOffer: player});
+    }
 
     #save(room) {
         this.#rooms.set(room.code, room);

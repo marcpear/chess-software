@@ -17,6 +17,14 @@
         <button value="n" class="secondary">♞ Caballo</button>
     </form>
 </dialog>
+<dialog id="confirm-resign" aria-label="Confirmar abandono">
+    <form method="dialog" class="card">
+        <h2>¿Abandonar la partida?</h2>
+        <p>Ganará tu rival y no se puede deshacer.</p>
+        <button value="yes">Sí, abandonar</button>
+        <button value="" class="secondary">Seguir jugando</button>
+    </form>
+</dialog>
 <main>
     <h1>Salas de ajedrez</h1>
     <p id="error" class="error" role="alert"></p>
@@ -50,6 +58,10 @@
             <p>Sala <strong id="code" class="code"></strong></p>
             <p id="status" class="status" role="status"></p>
             <p id="players"></p>
+            <div id="playing" class="actions">
+                <button id="draw" type="button"></button>
+                <button id="resign" type="button">Abandonar</button>
+            </div>
             <button id="replay-room" type="button" class="secondary">Ver repetición</button>
             <button id="refresh" type="button" class="secondary">Actualizar</button>
             <button id="leave" type="button" class="secondary">Salir</button>

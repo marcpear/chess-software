@@ -2,17 +2,18 @@ const DRAWS = {
     STALEMATE: "rey ahogado",
     INSUFFICIENT_MATERIAL: "no quedan piezas para dar mate",
     REPETITION: "la posición se ha repetido tres veces",
-    FIFTY_MOVES: "50 jugadas sin capturas ni avances de peón"
+    FIFTY_MOVES: "50 jugadas sin capturas ni avances de peón",
+    AGREEMENT: "acuerdo entre los jugadores"
+};
+const VICTORIES = {
+    CHECKMATE: "Jaque mate",
+    RESIGNATION: "Abandono"
 };
 
 export function isOver(situation) {
-    return situation === "CHECKMATE" || isDraw(situation);
+    return situation in VICTORIES || situation in DRAWS;
 }
 
-export function isDraw(situation) {
-    return situation in DRAWS;
-}
-
-export function drawReason(situation) {
-    return DRAWS[situation];
+export function resultText({situation, winner}) {
+    return situation in DRAWS ? `Tablas: ${DRAWS[situation]}` : `${VICTORIES[situation]}. Gana ${winner}`;
 }

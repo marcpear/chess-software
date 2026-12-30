@@ -10,12 +10,14 @@ test("the status tells whose turn it is and warns about a check", () => {
     assert.equal(statusText({...room, situation: "CHECK"}, false), "¡Jaque! Turno de ana");
 });
 
-test("after a checkmate the winner is the player who is not on turn", () => {
-    assert.equal(statusText({...room, situation: "CHECKMATE"}, false), "Jaque mate. Gana bob");
+test("after a checkmate or a resignation the winner is shown", () => {
+    assert.equal(statusText({...room, situation: "CHECKMATE", winner: "bob"}, false), "Jaque mate. Gana bob");
+    assert.equal(statusText({...room, situation: "RESIGNATION", winner: "ana"}, false), "Abandono. Gana ana");
 });
 
 test("nobody is on turn once the game is over", async () => {
-    for (const situation of ["CHECKMATE", "STALEMATE", "INSUFFICIENT_MATERIAL", "REPETITION", "FIFTY_MOVES"]) {
+    for (const situation of ["CHECKMATE", "STALEMATE", "INSUFFICIENT_MATERIAL", "REPETITION", "FIFTY_MOVES",
+        "RESIGNATION", "AGREEMENT"]) {
         const session = new GameSession({getRoom: async () => ({...room, situation})});
 
         await session.resume("K7Q2", "ana");

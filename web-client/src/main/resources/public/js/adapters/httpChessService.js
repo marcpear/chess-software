@@ -35,6 +35,14 @@ export class HttpChessService {
         return this.#send("POST", `/rooms/${encodeURIComponent(code)}/moves`, {player, from, to, promotion});
     }
 
+    resign(code, player) {
+        return this.#send("POST", `/rooms/${encodeURIComponent(code)}/resign`, {player});
+    }
+
+    offerDraw(code, player) {
+        return this.#send("POST", `/rooms/${encodeURIComponent(code)}/draw`, {player});
+    }
+
     async #send(method, path, body) {
         const response = await this.#request(method, path, body);
         if (!response.ok) throw new Error(ERRORS[response.status] ?? "El servidor ha fallado");

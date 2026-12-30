@@ -29,6 +29,14 @@ export class GameSession {
         this.#room = await this.#service.getRoom(this.#room.code);
     }
 
+    async resign() {
+        this.#room = await this.#service.resign(this.#room.code, this.#player);
+    }
+
+    async offerDraw() {
+        this.#room = await this.#service.offerDraw(this.#room.code, this.#player);
+    }
+
     update(room) {
         this.#room = room;
     }
@@ -62,7 +70,11 @@ export class GameSession {
     }
 
     get isMyTurn() {
-        return this.#room.status === "IN_PROGRESS" && !isOver(this.#room.situation) && this.#room.turn === this.#player;
+        return this.isPlaying && this.#room.turn === this.#player;
+    }
+
+    get isPlaying() {
+        return this.#room.status === "IN_PROGRESS" && !isOver(this.#room.situation);
     }
 
     async #move(from, to) {

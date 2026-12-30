@@ -1,12 +1,15 @@
 import {squaresFrom} from "../domain/board.js";
+import {isOver, resultText} from "../domain/situation.js";
 import {renderBoard} from "./boardView.js";
-import {drawReason, isDraw} from "../domain/situation.js";
 
-export function renderRoom(container, {room, playsBlack, isMyTurn, selected}) {
+export function renderRoom(container, {room, player, playsBlack, isMyTurn, isPlaying, selected}) {
     const show = (id, text) => container.querySelector(id).textContent = text;
     show("#code", room.code);
     show("#players", `Blancas: ${room.white} · Negras: ${room.black ?? "—"}`);
     show("#status", statusText(room, isMyTurn));
+    show("#draw", drawText(room, player));
+    container.querySelector("#draw").disabled = room.drawOffer === player;
+    container.querySelector("#playing").hidden = !isPlaying;
 
     const squares = squaresFrom(room.board);
     renderBoard(container.querySelector("#board"), playsBlack ? squares.toReversed() : squares, {
@@ -17,8 +20,12 @@ export function renderRoom(container, {room, playsBlack, isMyTurn, selected}) {
 
 export function statusText(room, isMyTurn) {
     if (room.status === "WAITING") return "Esperando rival. Comparte el código de la sala.";
-    if (room.situation === "CHECKMATE") return `Jaque mate. Gana ${room.turn === room.white ? room.black : room.white}`;
-    if (isDraw(room.situation)) return `Tablas: ${drawReason(room.situation)}`;
+    if (isOver(room.situation)) return resultText(room);
     const turn = isMyTurn ? "Te toca mover" : `Turno de ${room.turn}`;
     return room.situation === "CHECK" ? `¡Jaque! ${turn}` : turn;
+}
+
+export function drawText({drawOffer}, player) {
+    if (!drawOffer) return "Ofrecer tablas";
+    return drawOffer === player ? "Tablas ofrecidas" : `Aceptar las tablas de ${drawOffer}`;
 }

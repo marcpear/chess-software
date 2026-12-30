@@ -9,12 +9,12 @@ import {onSquareClick} from "./ui/boardView.js";
 import {onLobbySubmit} from "./ui/lobbyView.js";
 import {onReplayControls, renderReplay} from "./ui/replayView.js";
 import {renderRoom} from "./ui/roomView.js";
-import {choosePromotion} from "./ui/promotionView.js";
+import {ask} from "./ui/dialogView.js";
 
 const useMock = new URLSearchParams(window.location.search).has("mock");
 const service = useMock ? new MockChessService() : new HttpChessService(BACKEND_URL);
 const watcher = useMock ? service : new WebSocketRoomWatcher(BACKEND_URL);
-const session = new GameSession(service, () => choosePromotion(document.querySelector("#promotion")));
+const session = new GameSession(service, () => ask(document.querySelector("#promotion")));
 let stopWatching;
 let replay;
 
@@ -36,6 +36,8 @@ onReplayControls(replaySection, {
     move: steps => run(() => replay.goTo(replay.step + steps)),
     close: () => run(() => replay = undefined)
 });
+document.querySelector("#draw").addEventListener("click", () => run(() => session.offerDraw()));
+document.querySelector("#resign").addEventListener("click", () => run(resign));
 document.querySelector("#leave").addEventListener("click", () => run(leave));
 
 const saved = savedSession.load();
@@ -52,6 +54,10 @@ async function enter(entering) {
 
 async function openReplay(code) {
     replay = await Replay.load(service, code);
+}
+
+async function resign() {
+    if (await ask(document.querySelector("#confirm-resign"))) await session.resign();
 }
 
 function leave() {

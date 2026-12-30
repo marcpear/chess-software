@@ -212,6 +212,16 @@ strong.code {
     background: var(--gold);
 }
 
+.card button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+.actions {
+    display: grid;
+    gap: 14px;
+}
+
 dialog {
     padding: 0;
     border: 0;
