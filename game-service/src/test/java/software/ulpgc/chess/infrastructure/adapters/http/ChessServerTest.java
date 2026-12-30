@@ -153,10 +153,31 @@ class ChessServerTest {
         assertEquals(409, post("/rooms/K7Q2/draw", "{\"player\":\"ana\"}").statusCode());
     }
 
+    @Test
+    void a_player_knows_when_the_opponent_connects_and_disconnects() throws Exception {
+        post("/rooms", "{\"player\":\"ana\"}");
+        post("/rooms/K7Q2/join", "{\"player\":\"bob\"}");
+        BlockingQueue<String> messages = new LinkedBlockingQueue<>();
+
+        connect("K7Q2?player=ana", messages);
+        assertTrue(next(messages).contains("\"connected\":[\"ana\"]"));
+
+        WebSocket bob = connect("K7Q2?player=bob", new LinkedBlockingQueue<>());
+        assertTrue(next(messages).contains("\"connected\":[\"ana\",\"bob\"]"));
+
+        bob.sendClose(WebSocket.NORMAL_CLOSURE, "");
+        assertTrue(next(messages).contains("\"connected\":[\"ana\"]"));
+    }
+
     private BlockingQueue<String> watch(String code) {
         BlockingQueue<String> messages = new LinkedBlockingQueue<>();
-        client.newWebSocketBuilder().buildAsync(
-                URI.create("ws://localhost:" + server.port() + "/ws/rooms/" + code),
+        connect(code, messages);
+        return messages;
+    }
+
+    private WebSocket connect(String codeAndPlayer, BlockingQueue<String> messages) {
+        return client.newWebSocketBuilder().buildAsync(
+                URI.create("ws://localhost:" + server.port() + "/ws/rooms/" + codeAndPlayer),
                 new WebSocket.Listener() {
                     private final StringBuilder text = new StringBuilder();
 
@@ -171,7 +192,6 @@ class ChessServerTest {
                         return null;
                     }
                 }).join();
-        return messages;
     }
 
     private static String next(BlockingQueue<String> messages) throws InterruptedException {

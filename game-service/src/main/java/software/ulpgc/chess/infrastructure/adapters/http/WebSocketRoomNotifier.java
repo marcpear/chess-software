@@ -5,7 +5,9 @@ import io.javalin.websocket.WsContext;
 import software.ulpgc.chess.architecture.model.Room;
 import software.ulpgc.chess.architecture.ports.RoomNotifier;
 
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -16,14 +18,13 @@ public class WebSocketRoomNotifier implements RoomNotifier {
 
     @Override
     public void roomChanged(Room room) {
-        String message = messageOf(room);
-        watchers.getOrDefault(room.code(), Set.of()).forEach(watcher -> watcher.send(message));
+        String message = GSON.toJson(RoomResponse.of(room, connectedTo(room.code())));
+        watchersOf(room.code()).forEach(watcher -> watcher.send(message));
     }
 
-    void add(WsContext watcher, Room room) {
+    void add(WsContext watcher) {
         watcher.enableAutomaticPings();
-        watchers.computeIfAbsent(room.code(), code -> ConcurrentHashMap.newKeySet()).add(watcher);
-        watcher.send(messageOf(room));
+        watchers.computeIfAbsent(watcher.pathParam("code"), code -> ConcurrentHashMap.newKeySet()).add(watcher);
     }
 
     void remove(WsContext watcher) {
@@ -33,7 +34,20 @@ public class WebSocketRoomNotifier implements RoomNotifier {
         });
     }
 
-    private static String messageOf(Room room) {
-        return GSON.toJson(RoomResponse.of(room));
+    boolean isWatched(String code) {
+        return watchers.containsKey(code);
+    }
+
+    List<String> connectedTo(String code) {
+        return watchersOf(code).stream()
+                .map(watcher -> watcher.queryParam("player"))
+                .filter(Objects::nonNull)
+                .distinct()
+                .sorted()
+                .toList();
+    }
+
+    private Set<WsContext> watchersOf(String code) {
+        return watchers.getOrDefault(code, Set.of());
     }
 }

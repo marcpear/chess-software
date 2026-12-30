@@ -9,9 +9,10 @@ import java.util.List;
 
 record RoomResponse(String code, String status, String white, String black, String turn, String situation,
                     String winner, String drawOffer,
-                    String board, List<String> moves, String createdAt) {
+                    String board, List<String> moves, String createdAt,
+                    List<String> connected) {
 
-    static RoomResponse of(Room room) {
+    static RoomResponse of(Room room, List<String> connected) {
         return new RoomResponse(
                 room.code(),
                 room.status().name(),
@@ -23,7 +24,8 @@ record RoomResponse(String code, String status, String white, String black, Stri
                 room.drawOffer().map(Player::name).orElse(null),
                 BoardFen.of(room.game().position().board()),
                 room.game().moves().stream().map(Move::text).toList(),
-                room.createdAt().toString()
+                room.createdAt().toString(),
+                connected
         );
     }
 }

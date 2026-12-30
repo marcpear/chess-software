@@ -2,19 +2,21 @@ package software.ulpgc.chess.infrastructure.adapters.http;
 
 import com.google.gson.Gson;
 import io.javalin.http.Context;
+import io.javalin.websocket.WsCloseContext;
+import io.javalin.websocket.WsConnectContext;
+import software.ulpgc.chess.architecture.model.Move;
+import software.ulpgc.chess.architecture.model.Position;
+import software.ulpgc.chess.architecture.model.Room;
 import software.ulpgc.chess.architecture.usecases.CreateRoom;
 import software.ulpgc.chess.architecture.usecases.GetRoom;
 import software.ulpgc.chess.architecture.usecases.JoinRoom;
 import software.ulpgc.chess.architecture.usecases.ListWaitingRooms;
 import software.ulpgc.chess.architecture.usecases.MakeMove;
-import io.javalin.websocket.WsCloseContext;
-import io.javalin.websocket.WsConnectContext;
-import software.ulpgc.chess.architecture.model.Position;
-import java.util.ArrayList;
-import java.util.List;
-import software.ulpgc.chess.architecture.model.Move;
 import software.ulpgc.chess.architecture.usecases.OfferDraw;
 import software.ulpgc.chess.architecture.usecases.Resign;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class RoomController {
     private static final Gson GSON = new Gson();
@@ -44,32 +46,32 @@ public class RoomController {
 
     synchronized void create(Context context) {
         PlayerRequest request = body(context, PlayerRequest.class);
-        context.status(201).json(RoomResponse.of(createRoom.execute(request.player())));
+        context.status(201).json(responseOf(createRoom.execute(request.player())));
     }
 
     synchronized void join(Context context) {
         PlayerRequest request = body(context, PlayerRequest.class);
-        context.json(RoomResponse.of(joinRoom.execute(context.pathParam("code"), request.player())));
+        context.json(responseOf(joinRoom.execute(context.pathParam("code"), request.player())));
     }
 
     synchronized void move(Context context) {
         MoveRequest request = body(context, MoveRequest.class);
-        context.json(RoomResponse.of(makeMove.execute(
+        context.json(responseOf(makeMove.execute(
                 context.pathParam("code"), request.player(), request.toMove())));
-    }
-
-    synchronized void get(Context context) {
-        context.json(RoomResponse.of(getRoom.execute(context.pathParam("code"))));
     }
 
     synchronized void resign(Context context) {
         PlayerRequest request = body(context, PlayerRequest.class);
-        context.json(RoomResponse.of(resign.execute(context.pathParam("code"), request.player())));
+        context.json(responseOf(resign.execute(context.pathParam("code"), request.player())));
     }
 
     synchronized void offerDraw(Context context) {
         PlayerRequest request = body(context, PlayerRequest.class);
-        context.json(RoomResponse.of(offerDraw.execute(context.pathParam("code"), request.player())));
+        context.json(responseOf(offerDraw.execute(context.pathParam("code"), request.player())));
+    }
+
+    synchronized void get(Context context) {
+        context.json(responseOf(getRoom.execute(context.pathParam("code"))));
     }
 
     synchronized void positions(Context context) {
@@ -80,15 +82,23 @@ public class RoomController {
     }
 
     synchronized void listWaiting(Context context) {
-        context.json(listWaitingRooms.execute().stream().map(RoomResponse::of).toList());
+        context.json(listWaitingRooms.execute().stream().map(this::responseOf).toList());
     }
 
     synchronized void watch(WsConnectContext context) {
-        watchers.add(context, getRoom.execute(context.pathParam("code")));
+        Room room = getRoom.execute(context.pathParam("code"));
+        watchers.add(context);
+        watchers.roomChanged(room);
     }
 
-    void unwatch(WsCloseContext context) {
+    synchronized void unwatch(WsCloseContext context) {
+        String code = context.pathParam("code");
         watchers.remove(context);
+        if (watchers.isWatched(code)) watchers.roomChanged(getRoom.execute(code));
+    }
+
+    private RoomResponse responseOf(Room room) {
+        return RoomResponse.of(room, watchers.connectedTo(room.code()));
     }
 
     private static <T> T body(Context context, Class<T> type) {
