@@ -15,13 +15,14 @@ public class Main {
 
     static void main() {
         RoomRepository rooms = new JsonFileRoomRepository(dataFolder());
-        WebSocketRoomNotifier notifier = new WebSocketRoomNotifier();
+        Clock clock = Clock.systemUTC();
+        WebSocketRoomNotifier notifier = new WebSocketRoomNotifier(clock);
         RoomController controller = new RoomController(
-                new CreateRoom(rooms, new RandomRoomCodeGenerator(), Clock.systemUTC()),
-                new JoinRoom(rooms, notifier),
-                new MakeMove(rooms, notifier),
-                new Resign(rooms, notifier),
-                new OfferDraw(rooms, notifier),
+                new CreateRoom(rooms, new RandomRoomCodeGenerator(), clock),
+                new JoinRoom(rooms, notifier, clock),
+                new MakeMove(rooms, notifier, clock),
+                new Resign(rooms, notifier, clock),
+                new OfferDraw(rooms, notifier, clock),
                 new GetRoom(rooms),
                 new ListWaitingRooms(rooms),
                 notifier

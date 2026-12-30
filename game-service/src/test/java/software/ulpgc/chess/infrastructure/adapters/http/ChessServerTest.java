@@ -29,20 +29,25 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import software.ulpgc.chess.architecture.usecases.OfferDraw;
 import software.ulpgc.chess.architecture.usecases.Resign;
 
+import java.time.Instant;
+import java.time.ZoneOffset;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
 class ChessServerTest {
     private final HttpClient client = HttpClient.newHttpClient();
+    private final Clock clock = Clock.fixed(Instant.parse("2026-12-21T10:00:00Z"), ZoneOffset.UTC);
     private Javalin server;
 
     @BeforeEach
     void start() {
         InMemoryRoomRepository rooms = new InMemoryRoomRepository();
-        WebSocketRoomNotifier notifier = new WebSocketRoomNotifier();
+        WebSocketRoomNotifier notifier = new WebSocketRoomNotifier(clock);
         server = ChessServer.create(new RoomController(
-                new CreateRoom(rooms, () -> "K7Q2", Clock.systemUTC()),
-                new JoinRoom(rooms, notifier),
-                new MakeMove(rooms, notifier),
-                new Resign(rooms, notifier),
-                new OfferDraw(rooms, notifier),
+                new CreateRoom(rooms, () -> "K7Q2", clock),
+                new JoinRoom(rooms, notifier, clock),
+                new MakeMove(rooms, notifier, clock),
+                new Resign(rooms, notifier, clock),
+                new OfferDraw(rooms, notifier, clock),
                 new GetRoom(rooms),
                 new ListWaitingRooms(rooms),
                 notifier
@@ -167,6 +172,15 @@ class ChessServerTest {
 
         bob.sendClose(WebSocket.NORMAL_CLOSURE, "");
         assertTrue(next(messages).contains("\"connected\":[\"ana\"]"));
+    }
+
+    @Test
+    void the_clock_starts_when_the_opponent_joins() throws Exception {
+        assertFalse(post("/rooms", "{\"player\":\"ana\"}").body().contains("clock"));
+
+        String room = post("/rooms/K7Q2/join", "{\"player\":\"bob\"}").body();
+
+        assertTrue(room.contains("\"clock\":{\"white\":600000,\"black\":600000}"), room);
     }
 
     private BlockingQueue<String> watch(String code) {

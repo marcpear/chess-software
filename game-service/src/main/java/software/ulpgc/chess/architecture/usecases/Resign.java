@@ -5,11 +5,13 @@ import software.ulpgc.chess.architecture.model.Room;
 import software.ulpgc.chess.architecture.ports.RoomNotifier;
 import software.ulpgc.chess.architecture.ports.RoomRepository;
 
+import java.time.Clock;
+
 public class Resign {
     private final RoomUpdater updater;
 
-    public Resign(RoomRepository rooms, RoomNotifier notifier) {
-        this.updater = new RoomUpdater(rooms, notifier);
+    public Resign(RoomRepository rooms, RoomNotifier notifier, Clock clock) {
+        this.updater = new RoomUpdater(rooms, notifier, clock);
     }
 
     public Room execute(String code, String playerName) {

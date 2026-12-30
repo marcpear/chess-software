@@ -5,6 +5,7 @@ import io.javalin.websocket.WsContext;
 import software.ulpgc.chess.architecture.model.Room;
 import software.ulpgc.chess.architecture.ports.RoomNotifier;
 
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -15,10 +16,15 @@ public class WebSocketRoomNotifier implements RoomNotifier {
     private static final Gson GSON = new Gson();
 
     private final Map<String, Set<WsContext>> watchers = new ConcurrentHashMap<>();
+    private final Clock clock;
+
+    public WebSocketRoomNotifier(Clock clock) {
+        this.clock = clock;
+    }
 
     @Override
     public void roomChanged(Room room) {
-        String message = GSON.toJson(RoomResponse.of(room, connectedTo(room.code())));
+        String message = GSON.toJson(responseOf(room));
         watchersOf(room.code()).forEach(watcher -> watcher.send(message));
     }
 
@@ -38,7 +44,11 @@ public class WebSocketRoomNotifier implements RoomNotifier {
         return watchers.containsKey(code);
     }
 
-    List<String> connectedTo(String code) {
+    RoomResponse responseOf(Room room) {
+        return RoomResponse.of(room, connectedTo(room.code()), clock.instant());
+    }
+
+    private List<String> connectedTo(String code) {
         return watchersOf(code).stream()
                 .map(watcher -> watcher.queryParam("player"))
                 .filter(Objects::nonNull)

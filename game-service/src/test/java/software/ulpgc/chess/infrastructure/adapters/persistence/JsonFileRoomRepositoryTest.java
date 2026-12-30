@@ -19,6 +19,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import software.ulpgc.chess.architecture.model.GameClock;
+
 class JsonFileRoomRepositoryTest {
     private static final Instant TEN = Instant.parse("2026-12-21T10:00:00Z");
     private static final Instant ELEVEN = Instant.parse("2026-12-21T11:00:00Z");
@@ -108,6 +110,17 @@ class JsonFileRoomRepositoryTest {
 
         assertEquals(bob, afterRestart().findByCode("RES1").orElseThrow().resigned().orElseThrow());
         assertTrue(afterRestart().findByCode("DRAW1").orElseThrow().isDrawAgreed());
+    }
+
+    @Test
+    void the_clock_survives_a_restart_and_older_games_have_none() {
+        Room room = startedRoom("CLOCK1");
+        GameClock clock = GameClock.startedAt(TEN).press(ELEVEN);
+        room.startClock(clock);
+        new JsonFileRoomRepository(folder).save(room);
+
+        assertEquals(clock, afterRestart().findByCode("CLOCK1").orElseThrow().clock().orElseThrow());
+        assertTrue(afterRestart().findByCode("K7Q2").orElseThrow().clock().isEmpty());
     }
 
     private Room startedRoom(String code) {

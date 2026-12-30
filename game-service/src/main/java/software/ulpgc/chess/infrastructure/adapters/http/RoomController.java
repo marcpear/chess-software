@@ -98,8 +98,7 @@ public class RoomController {
     }
 
     private RoomResponse responseOf(Room room) {
-        return RoomResponse.of(room, watchers.connectedTo(room.code()));
-    }
+        return watchers.responseOf(room);    }
 
     private static <T> T body(Context context, Class<T> type) {
         T body = GSON.fromJson(context.body(), type);

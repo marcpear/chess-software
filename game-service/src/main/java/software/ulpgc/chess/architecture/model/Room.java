@@ -14,6 +14,7 @@ public class Room {
     private Player resigned;
     private Player drawOffer;
     private boolean drawAgreed;
+    private GameClock clock;
 
     public Room(String code, Player white, Game game, Instant createdAt) {
         this.code = code;
@@ -46,6 +47,18 @@ public class Room {
         requirePlayer(player);
         if (opponentOf(player).equals(drawOffer)) drawAgreed = true;
         else drawOffer = player;
+    }
+
+    public void startClock(GameClock clock) {
+        this.clock = clock;
+    }
+
+    public void pressClock(Instant now) {
+        if (clock != null) clock = clock.press(now);
+    }
+
+    public Optional<GameClock> clock() {
+        return Optional.ofNullable(clock);
     }
 
     public Player opponentOf(Player player) {

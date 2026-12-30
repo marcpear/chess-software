@@ -23,13 +23,11 @@ import software.ulpgc.chess.architecture.model.Move;
 class MakeMoveTest {
     private final InMemoryRoomRepository rooms = new InMemoryRoomRepository();
     private final List<Room> notified = new ArrayList<>();
-    private final MakeMove makeMove = new MakeMove(rooms, notified::add);
-
+    private final MakeMove makeMove = new MakeMove(rooms, notified::add, Clock.systemUTC());
     @BeforeEach
     void ana_and_bob_are_playing() {
         new CreateRoom(rooms, () -> "K7Q2", Clock.systemUTC()).execute("ana");
-        new JoinRoom(rooms, notified::add).execute("K7Q2", "bob");
-    }
+        new JoinRoom(rooms, notified::add, Clock.systemUTC()).execute("K7Q2", "bob");    }
 
     @Test
     void the_move_is_registered_in_the_saved_room() {

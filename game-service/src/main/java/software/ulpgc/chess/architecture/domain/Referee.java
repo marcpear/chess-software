@@ -2,30 +2,32 @@ package software.ulpgc.chess.architecture.domain;
 
 import software.ulpgc.chess.architecture.model.Game;
 import software.ulpgc.chess.architecture.model.Move;
+import software.ulpgc.chess.architecture.model.Player;
 import software.ulpgc.chess.architecture.model.Position;
+import software.ulpgc.chess.architecture.model.Room;
 import software.ulpgc.chess.architecture.model.Situation;
+import software.ulpgc.chess.architecture.model.board.Color;
 import software.ulpgc.chess.architecture.model.board.Square;
 
+import java.time.Instant;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
-
-import software.ulpgc.chess.architecture.model.Player;
-import software.ulpgc.chess.architecture.model.Room;
-import java.util.Optional;
 
 public class Referee {
     private final MoveValidator validator = new MoveValidator();
 
-    public Situation situationOf(Room room) {
+    public Situation situationOf(Room room, Instant now) {
         if (room.resigned().isPresent()) return Situation.RESIGNATION;
         if (room.isDrawAgreed()) return Situation.AGREEMENT;
-        return situationOf(room.game());
+        Situation situation = situationOf(room.game());
+        return !situation.isOver() && isOutOfTime(room, now) ? Situation.TIMEOUT : situation;
     }
 
-    public Optional<Player> winnerOf(Room room) {
-        return switch (situationOf(room)) {
+    public Optional<Player> winnerOf(Room room, Instant now) {
+        return switch (situationOf(room, now)) {
             case RESIGNATION -> room.resigned().map(room::opponentOf);
-            case CHECKMATE -> Optional.of(room.opponentOf(room.playerToMove()));
+            case CHECKMATE, TIMEOUT -> Optional.of(room.opponentOf(room.playerToMove()));
             default -> Optional.empty();
         };
     }
@@ -43,6 +45,11 @@ public class Referee {
         boolean isInCheck = CheckDetector.isInCheck(position.board(), position.state().side());
         if (hasLegalMoves(position)) return isInCheck ? Situation.CHECK : Situation.NORMAL;
         return isInCheck ? Situation.CHECKMATE : Situation.STALEMATE;
+    }
+
+    private static boolean isOutOfTime(Room room, Instant now) {
+        Color side = room.game().position().state().side();
+        return room.clock().filter(clock -> clock.timeLeft(side, now).isZero()).isPresent();
     }
 
     private boolean hasLegalMoves(Position position) {
