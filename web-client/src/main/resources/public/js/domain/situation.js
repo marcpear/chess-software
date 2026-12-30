@@ -7,7 +7,8 @@ const DRAWS = {
 };
 const VICTORIES = {
     CHECKMATE: "Jaque mate",
-    RESIGNATION: "Abandono"
+    RESIGNATION: "Abandono",
+    TIMEOUT: "Tiempo agotado"
 };
 
 export function isOver(situation) {

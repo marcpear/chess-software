@@ -7,10 +7,13 @@ export class GameSession {
     #player;
     #room;
     #selected;
+    #now;
+    #receivedAt;
 
-    constructor(service, choosePromotion) {
+    constructor(service, choosePromotion, now = Date.now) {
         this.#service = service;
         this.#choosePromotion = choosePromotion;
+        this.#now = now;
     }
 
     async create(player) {
@@ -26,19 +29,19 @@ export class GameSession {
     }
 
     async refresh() {
-        this.#room = await this.#service.getRoom(this.#room.code);
+        this.#show(await this.#service.getRoom(this.#room.code));
     }
 
     async resign() {
-        this.#room = await this.#service.resign(this.#room.code, this.#player);
+        this.#show(await this.#service.resign(this.#room.code, this.#player));
     }
 
     async offerDraw() {
-        this.#room = await this.#service.offerDraw(this.#room.code, this.#player);
+        this.#show(await this.#service.offerDraw(this.#room.code, this.#player));
     }
 
     update(room) {
-        this.#room = room;
+        this.#show(room);
     }
 
     leave() {
@@ -51,7 +54,8 @@ export class GameSession {
         this.#selected = undefined;
         if (from === name) return;
         if (this.#isMyPiece(name)) this.#selected = name;
-        else if (from) await this.#move(from, name);    }
+        else if (from) await this.#move(from, name);
+    }
 
     get player() {
         return this.#player;
@@ -77,10 +81,24 @@ export class GameSession {
         return this.#room.status === "IN_PROGRESS" && !isOver(this.#room.situation);
     }
 
+    get hasClock() {
+        return this.isPlaying && this.#room.clock !== undefined;
+    }
+
+    get isTimeUp() {
+        return this.hasClock && (this.timeLeft("white") === 0 || this.timeLeft("black") === 0);
+    }
+
+    timeLeft(color) {
+        const {clock, turn} = this.#room;
+        const elapsed = this.isPlaying && turn === this.#room[color] ? this.#now() - this.#receivedAt : 0;
+        return Math.max(0, clock[color] - elapsed);
+    }
+
     async #move(from, to) {
         const promotion = this.#isPromotion(from, to) ? await this.#choosePromotion() : undefined;
         if (promotion === "") return;
-        this.#room = await this.#service.makeMove(this.#room.code, this.#player, from, to, promotion);
+        this.#show(await this.#service.makeMove(this.#room.code, this.#player, from, to, promotion));
     }
 
     #isPromotion(from, to) {
@@ -97,9 +115,14 @@ export class GameSession {
         return piece !== null && isWhite(piece) !== this.playsBlack;
     }
 
+    #show(room) {
+        this.#room = room;
+        this.#receivedAt = this.#now();
+    }
+
     #enter(player, room) {
         this.#player = player;
-        this.#room = room;
+        this.#show(room);
         this.#selected = undefined;
     }
 }

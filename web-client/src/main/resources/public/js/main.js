@@ -6,10 +6,13 @@ import {GameSession} from "./application/gameSession.js";
 import {Replay} from "./application/replay.js";
 import {BACKEND_URL} from "./config.js";
 import {onSquareClick} from "./ui/boardView.js";
+import {renderClocks} from "./ui/clockView.js";
+import {ask} from "./ui/dialogView.js";
 import {onLobbySubmit} from "./ui/lobbyView.js";
 import {onReplayControls, renderReplay} from "./ui/replayView.js";
 import {renderRoom} from "./ui/roomView.js";
-import {ask} from "./ui/dialogView.js";
+
+const CLOCK_TICK_MS = 250;
 
 const useMock = new URLSearchParams(window.location.search).has("mock");
 const service = useMock ? new MockChessService() : new HttpChessService(BACKEND_URL);
@@ -21,6 +24,7 @@ let replay;
 const lobby = document.querySelector("#lobby");
 const room = document.querySelector("#room");
 const replaySection = document.querySelector("#replay");
+const clocks = document.querySelector("#clocks");
 const error = document.querySelector("#error");
 
 onLobbySubmit(lobby, {
@@ -42,6 +46,7 @@ document.querySelector("#leave").addEventListener("click", () => run(leave));
 
 const saved = savedSession.load();
 if (saved) run(() => enter(session.resume(saved.code, saved.player)));
+tick();
 
 async function enter(entering) {
     await entering;
@@ -50,6 +55,14 @@ async function enter(entering) {
         session.update(changedRoom);
         render();
     });
+}
+
+async function tick() {
+    if (session.room) {
+        if (session.isTimeUp) await run(() => session.refresh());
+        else renderClocks(clocks, session);
+    }
+    setTimeout(tick, CLOCK_TICK_MS);
 }
 
 async function openReplay(code) {
@@ -82,5 +95,8 @@ function render() {
     room.hidden = !isInRoom || replay !== undefined;
     replaySection.hidden = replay === undefined;
     if (replay) renderReplay(replaySection, replay);
-    else if (isInRoom) renderRoom(room, session);
+    else if (isInRoom) {
+        renderRoom(room, session);
+        renderClocks(clocks, session);
+    }
 }

@@ -57,6 +57,27 @@ h2 {
     display: none;
 }
 
+.clocks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+
+.clocks p {
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+}
+
+.clocks .running {
+    border-color: var(--green);
+    color: var(--ink);
+    font-weight: 700;
+}
+
 .error {
     max-width: 440px;
     margin: 0 auto 16px;
